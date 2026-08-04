@@ -161,6 +161,21 @@ test('Google: an all-day event uses date fields, not dateTime', async () => {
   assert.deepEqual(http.calls[0].opts.body.end, { date: '2026-08-15' });
 });
 
+test('Google: patching puts the busy status back', async () => {
+  const http = fakeHttp([{}]);
+  const marker = makeMarker('m0123456789abcdef', 'aabbccddee');
+  await createGoogleCalendar({ http, getToken }).patch(
+    'e1',
+    { title: 'Busy', start: '2026-08-03T09:00:00.000Z', end: '2026-08-03T11:00:00.000Z', allDay: false },
+    marker,
+  );
+
+  const { body, method } = http.calls[0].opts;
+  assert.equal(method, 'PATCH');
+  assert.equal(body.transparency, 'opaque', 'a copy someone set to free must start blocking again');
+  assert.ok(body.description.includes(marker));
+});
+
 test('Google: deleting tolerates an event that is already gone', async () => {
   const http = fakeHttp([null]);
   await createGoogleCalendar({ http, getToken }).remove('e1');
@@ -280,6 +295,21 @@ test('Graph: a created copy is busy with no reminders', async () => {
   assert.equal(body.showAs, 'busy');
   assert.equal(body.isReminderOn, false);
   assert.equal(body.sensitivity, 'private');
+});
+
+test('Graph: patching puts the busy status back', async () => {
+  const http = fakeHttp([{}]);
+  const marker = makeMarker('g0123456789abcdef', 'aabbccddee');
+  await createGraphCalendar({ http, getToken }).patch(
+    'e1',
+    { title: 'Busy', start: '2026-08-03T09:00:00.000Z', end: '2026-08-03T11:00:00.000Z', allDay: false },
+    marker,
+  );
+
+  const { body, method } = http.calls[0].opts;
+  assert.equal(method, 'PATCH');
+  assert.equal(body.showAs, 'busy', 'a copy someone set to free must start blocking again');
+  assert.ok(body.body.content.includes(marker));
 });
 
 test('Graph: an all-day copy is isAllDay at UTC midnight', async () => {

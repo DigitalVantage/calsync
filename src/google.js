@@ -94,6 +94,10 @@ export function createGoogleCalendar({ http, getToken, calendarId = 'primary' })
         summary: ev.title,
         description: `${NOTE}\n\n${marker}`,
         ...times(ev),
+        // Restated on every patch rather than only at creation: a copy someone
+        // flipped to "free" by hand looks fine and silently stops doing the one
+        // thing it exists for. The patch is the only chance to notice.
+        transparency: 'opaque',
       },
     });
   }

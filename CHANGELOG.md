@@ -13,6 +13,11 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- A patched copy now has its busy status restated (`transparency: opaque` on
+  Google, `showAs: busy` on Graph). Both were only ever set at creation, so a
+  copy someone flipped to "free" by hand looked untouched while it had quietly
+  stopped blocking the slot — the one thing it exists for — and no later pass
+  ever put it back.
 - Two copies carrying the same source key are no longer invisible to the
   planner. Keyed by marker alone, the second one shadowed the first in the
   lookup map, and a shadowed copy was never considered for deletion — it

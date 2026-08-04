@@ -106,6 +106,9 @@ export function createGraphCalendar({ http, getToken }) {
         subject: ev.title,
         body: { contentType: 'text', content: `${NOTE}\n\n${marker}` },
         ...times(ev),
+        // See the note in google.js: a copy someone flipped to "free" by hand
+        // stops blocking the slot, and only a patch can put it back.
+        showAs: 'busy',
       },
     });
   }
