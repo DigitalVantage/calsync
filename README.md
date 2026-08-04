@@ -1,5 +1,9 @@
 # calsync
 
+[![CI](https://github.com/DigitalVantage/calsync/actions/workflows/ci.yml/badge.svg)](https://github.com/DigitalVantage/calsync/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%E2%89%A5%2020-brightgreen.svg)](package.json)
+
 Two-way sync between Google Calendar and Microsoft 365. Zero production
 dependencies, zero database, zero webhooks.
 
