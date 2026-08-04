@@ -16,6 +16,15 @@ scratch; nothing gets duplicated.
 The marker also solves the feedback loop: an event carrying a marker is never
 copied back.
 
+> **Do not edit or duplicate a copy.** The marker lives in a field you can edit,
+> and it is trusted in both directions. Strip it and the copy is orphaned: a
+> replacement gets created, and the leftover — now indistinguishable from a real
+> event — starts syncing back to the other side. Duplicate a copy to turn it into
+> a real meeting and the duplicate inherits the marker, so the next pass adopts
+> it and deletes it as a stray. Both are the price of keeping all state in the
+> copies themselves; moving the marker somewhere the calendar UI cannot reach is
+> on the roadmap in [TODO.md](TODO.md).
+
 Recurring series are not mapped one-to-one. Google expands them via
 `singleEvents=true` and Graph via `calendarView`, so both sides hand back ready
 instances. No RRULE logic anywhere. The source key includes the start date

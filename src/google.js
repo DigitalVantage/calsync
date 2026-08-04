@@ -15,7 +15,9 @@ const BASE = 'https://www.googleapis.com/calendar/v3/calendars';
  */
 const BLOCKING_TYPES = new Set(['default', 'focusTime', 'outOfOffice']);
 
-const NOTE = 'Copy from Microsoft 365 (calsync) - do not edit, changes will be overwritten.';
+const NOTE =
+  'Copy from Microsoft 365, managed by calsync. Do not edit or duplicate this event - ' +
+  'the marker below is how calsync recognizes it.';
 
 function normalize(e) {
   const allDay = Boolean(e.start?.date);

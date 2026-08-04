@@ -11,7 +11,9 @@ const BASE = 'https://graph.microsoft.com/v1.0/me';
 const SELECT = 'id,iCalUId,subject,start,end,isAllDay,showAs,isCancelled,body,responseStatus';
 const DAY_MS = 86_400_000;
 
-const NOTE = 'Copy from Google Calendar (calsync) - do not edit, changes will be overwritten.';
+const NOTE =
+  'Copy from Google Calendar, managed by calsync. Do not edit or duplicate this event - ' +
+  'the marker below is how calsync recognizes it.';
 
 /** With the Prefer header Graph returns times with no zone marker - always UTC. */
 const asUtc = (raw) => (raw.endsWith('Z') ? raw : `${raw}Z`);

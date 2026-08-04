@@ -9,6 +9,16 @@
  *
  * The marker also solves the feedback loop: an event carrying a marker is never
  * copied back.
+ *
+ * The cost of that design is that the marker sits in a field the user can edit,
+ * and the mapping "carries a marker" -> "is a calsync copy" is trusted in both
+ * directions. Strip it and the copy is orphaned: a replacement is created and
+ * the leftover, now indistinguishable from a real event, starts syncing back.
+ * Duplicate a copy in the calendar UI and the duplicate inherits the marker,
+ * so the next pass adopts it and deletes it as a stray. Moving the marker to a
+ * field the UI does not copy (Google `extendedProperties.private`, Graph
+ * `singleValueExtendedProperties`) is the real fix and is on the roadmap - it
+ * needs a marker version bump, so see the note in CONTRIBUTING.md first.
  */
 
 import crypto from 'node:crypto';
