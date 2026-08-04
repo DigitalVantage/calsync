@@ -15,6 +15,15 @@ The single source of truth for tasks in this project.
 - [ ] Due 2026-08-11 (one week after the first live pass): check the logs for
       `invalid_grant` and `DELETIONS HELD BACK`
 
+- [ ] Remove the `HEARTBEAT_FILE` variable from the Coolify configuration. It
+      was copied from `.env.example` and overrides the image default, keeping the
+      heartbeat on the persistent volume
+- [ ] Base image: `node:24-alpine` has a newer digest than the one currently
+      built from, and the IDE scanner reports 1 critical + 6 high in the cached
+      one. A build with `--pull` picks up the patched base. Decide whether to
+      pin a digest in the `Dockerfile` (reproducible, needs manual bumps) or
+      keep the floating tag and always build with `--pull`
+
 ## Publication
 
 - [ ] Flip visibility to public (`gh repo edit --visibility public`)
