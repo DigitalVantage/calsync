@@ -18,7 +18,11 @@ VOLUME ["/app/data"]
 
 USER node
 
-HEALTHCHECK --interval=60s --timeout=5s --start-period=120s --retries=3 \
+# The first pass writes the heartbeat about a second after start, and the check
+# itself runs in ~120ms. A two-minute start period only delayed every deployment
+# by two minutes before anything was even asked. Retries still cover a slow first
+# pass, e.g. one that hits API throttling.
+HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "bin/healthcheck.js"]
 
 CMD ["node", "bin/calsync.js"]
