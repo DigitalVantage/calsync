@@ -8,9 +8,9 @@ import { readMarker } from '../src/marker.js';
 import { runOnce } from '../src/sync.js';
 
 /**
- * Dwa kalendarze w pamieci, gadajace ksztaltami odpowiedzi prawdziwych API.
- * Test przechodzi przez pelna sciezke: budowa URL-i, tokeny, normalizacja,
- * serializacja i odczyt znacznika z wlasnorecznie utworzonej kopii.
+ * Two in-memory calendars speaking the response shapes of the real APIs. The
+ * test walks the full path: URL construction, tokens, normalization,
+ * serialization and reading the marker back off a copy it created itself.
  */
 function fakeApi() {
   const google = new Map();

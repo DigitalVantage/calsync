@@ -5,10 +5,17 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Tests for the token store, the logger and the container healthcheck — 96 in
+  total, up from 68.
+- `LICENSE` (MIT) and `SECURITY.md`.
+
 ### Changed
 
 - Source comments, runtime messages, tests and documentation translated to
   English ahead of publishing the repository.
+- Package metadata now points at the Digital Vantage organization.
 
 ## [1.0.0] — 2026-08-04
 

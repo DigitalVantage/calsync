@@ -41,7 +41,8 @@ bin/
 
 1. Google Cloud Console → new project → enable **Google Calendar API**
 2. OAuth consent screen → **User Type: Internal**
-3. Credentials → Create OAuth client ID → type **Desktop app**
+3. Credentials → Create OAuth client ID → type **Desktop app** → the client ID
+   and secret go into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 4. `npm run auth:google` → open the link → paste `GOOGLE_REFRESH_TOKEN` into `.env`
 
 > **Pick Internal if you possibly can.** An `External` app left in *Testing*
@@ -57,7 +58,9 @@ Scope: `calendar.events` — that is all you need to read and write events.
 
 ## Microsoft setup
 
-1. Entra ID → App registrations → New registration → *Accounts in any organizational directory*
+1. Entra ID → App registrations → New registration → *Accounts in any
+   organizational directory* → the Application (client) ID goes into
+   `MS_CLIENT_ID`
 2. Authentication → Add platform → **Mobile and desktop applications** → check
    `https://login.microsoftonline.com/common/oauth2/nativeclient`, and set
    **Allow public client flows: Yes**
