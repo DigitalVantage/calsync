@@ -19,3 +19,5 @@ wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
   liczbie osieroconych kopii albo pustej odpowiedzi kalendarza źródłowego.
 - Ponawianie zapytań przy 429/5xx z uwzględnieniem `Retry-After`, w tym limitów
   Google zgłaszanych jako 403 `rateLimitExceeded`.
+- Cache access tokenów i trwała rotacja refresh tokenów (`TOKEN_STORE`) — bez
+  tego autoryzacja Microsoftu wygasa po okresie bezczynności.
