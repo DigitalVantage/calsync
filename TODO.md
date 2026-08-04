@@ -4,18 +4,20 @@ Jedyne źródło prawdy dla zadań w tym projekcie.
 
 ## Uruchomienie (do zrobienia ręcznie)
 
-- [ ] Google Cloud Console: projekt + włączone Calendar API
+- [x] Google Cloud Console: projekt + włączone Calendar API
 - [ ] OAuth consent screen → **User Type: Internal** (External + Testing = refresh
-      token wygasa po 7 dniach)
-- [ ] Credentials → OAuth client ID typu *Desktop app*
-- [ ] `npm run auth:google` → `GOOGLE_REFRESH_TOKEN` do `.env`
-- [ ] Entra ID: App registration, public client flows = Yes
-- [ ] API permissions → Delegated `Calendars.ReadWrite` + `offline_access`
+      token wygasa po 7 dniach) — nie zweryfikowane, sprawdzić w konsoli
+- [x] Credentials → OAuth client ID typu *Desktop app*
+- [x] `npm run auth:google` → `GOOGLE_REFRESH_TOKEN` do `.env`
+- [x] Entra ID: App registration, public client flows = Yes
+- [x] API permissions → Delegated `Calendars.ReadWrite` + `offline_access`
       (może wymagać zgody administratora tenanta)
-- [ ] `npm run auth:ms` → `MS_REFRESH_TOKEN` do `.env`
-- [ ] `WINDOW_FUTURE_DAYS=14 npm run dry` — sprawdzić plan na wąskim oknie
-- [ ] `WINDOW_FUTURE_DAYS=14 npm start` — pierwszy realny przebieg
-- [ ] `npm start` na pełnym oknie
+- [x] `npm run auth:ms` → `MS_REFRESH_TOKEN` do `.env`
+- [x] `WINDOW_FUTURE_DAYS=14 npm run dry` — sprawdzić plan na wąskim oknie
+- [x] `WINDOW_FUTURE_DAYS=14 npm start` — pierwszy realny przebieg
+- [x] `npm start` na pełnym oknie
+- [x] Google Calendar: posprzątane duplikaty z 29.07 (7 par identycznych + 3 pary
+      z przeredagowanym tytułem, w każdej został wariant doprecyzowany)
 - [ ] Coolify: deploy z `--env-file` i wolumenem na `/app/data`
 - [ ] Po tygodniu: sprawdzić w logach, czy nie ma `invalid_grant` ani
       `KASOWANIE WSTRZYMANE`
