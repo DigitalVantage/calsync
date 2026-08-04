@@ -31,10 +31,35 @@ The single source of truth for tasks in this project.
 
 ## Publication
 
+- [x] Pre-publication audit: corrected two false claims in the README (copies
+      outside the window are never cleaned up rather than deleted as orphans;
+      only typed settings reject a trailing `--env-file` comment), documented the
+      edit/duplicate hazard around the marker, corrected the test count, and
+      finished the English pass in the test fixtures
+- [x] CI on every push: tests on Node 20, 22 and 24, a guard on the
+      zero-dependency rule, and a Docker image build with a smoke test
+- [x] Contributor rules: issue forms, a pull request template and `CODEOWNERS`
+- [ ] Tag the release and settle its version — the changelog's `1.0.0` was never
+      tagged, and `Unreleased` now carries a breaking change (`BUSY_TITLE`)
+- [ ] Set the repository description and topics on GitHub — both are empty
 - [ ] Flip visibility to public (`gh repo edit --visibility public`)
+- [ ] Protect `main` once public: required CI checks, linear history, no
+      force-push, no deletion. Branch protection on a private repository needs a
+      paid plan, so this waits for the flip
 
 ## Considered later
 
+- [ ] Move the marker out of the description into a field the calendar UI cannot
+      reach: Google `extendedProperties.private` (queryable with
+      `privateExtendedProperty`) and Graph `singleValueExtendedProperties`. Today
+      the marker sits in a user-editable field and is trusted in both directions,
+      so stripping it orphans the copy — a replacement is created and the
+      leftover starts syncing back — while duplicating a copy in the UI hands the
+      duplicate a marker and the next pass deletes it as a stray. Both are
+      documented in the README, neither is prevented. This bumps the marker
+      version (`dvsync1` → `dvsync2`), so it needs the migration path described
+      in CONTRIBUTING.md: read both locations for a release, write only the new
+      one, then drop the fallback
 - [ ] Work out whether `SKIP_ALL_DAY=false` makes sense for vacations — right now
       a vacation on one side would block whole days on the other
 - [ ] Metrics or a `/health` endpoint summarizing the last pass, if the
