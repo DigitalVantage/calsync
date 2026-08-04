@@ -16,6 +16,7 @@ test('defaults are safe', () => {
   assert.equal(cfg.google.calendarId, 'primary');
   assert.equal(cfg.ms.tenant, 'common');
   assert.equal(cfg.copyTitles, false, 'titles do not leak to the other side by default');
+  assert.equal(cfg.busyTitle, 'Busy');
   assert.equal(cfg.skipAllDay, true);
   assert.equal(cfg.directions, 'both');
   assert.equal(cfg.dryRun, false);

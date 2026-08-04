@@ -68,7 +68,7 @@ export function loadConfig(env = {}, argv = []) {
     windowPastDays: number('WINDOW_PAST_DAYS', 7, { max: 3650 }),
     windowFutureDays: number('WINDOW_FUTURE_DAYS', 180, { min: 1, max: 3650 }),
     copyTitles: flag('COPY_TITLES', false),
-    busyTitle: text('BUSY_TITLE', 'Zajete'),
+    busyTitle: text('BUSY_TITLE', 'Busy'),
     skipAllDay: flag('SKIP_ALL_DAY', true),
     directions: oneOf('DIRECTIONS', DIRECTIONS, 'both'),
     dryRun: flag('DRY_RUN', false) || argv.includes('--dry-run'),

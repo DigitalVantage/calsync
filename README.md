@@ -129,7 +129,7 @@ than whether a mounted volume happens to be writable.
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `COPY_TITLES` | `false` | `false` = copies are titled with `BUSY_TITLE`. Enable only if you really want the content on both sides |
-| `BUSY_TITLE` | `Zajete` | Title used for copies when `COPY_TITLES=false` |
+| `BUSY_TITLE` | `Busy` | Title used for copies when `COPY_TITLES=false`. Changing it retitles every existing copy on the next pass |
 | `SKIP_ALL_DAY` | `true` | All-day events are skipped — otherwise one side's vacation blocks whole days on the other |
 | `DIRECTIONS` | `both` | `g2o` or `o2g` for one-way sync |
 | `WINDOW_PAST_DAYS` | `7` | Copies outside the window are deleted as orphans — do not set this too narrow |

@@ -55,6 +55,13 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Changed
 
+- **BREAKING** — `BUSY_TITLE` now defaults to `Busy` instead of the Polish
+  `Zajete`, so a repository published in English does not ship a Polish default.
+  **Existing deployments that relied on the default must set `BUSY_TITLE=Zajete`
+  explicitly before the next pass.** Without it the title feeds the content hash,
+  so every existing copy comes out stale and gets patched to the new title on the
+  first run. Nothing is deleted and the delete guard is not involved — the copies
+  keep their source keys, so this is a retitling, not a rebuild.
 - The Docker image keeps the heartbeat off the persistent volume
   (`HEARTBEAT_FILE=/tmp/calsync-heartbeat`). A heartbeat that survives a restart
   lets a fresh container inherit its predecessor's proof of life and report

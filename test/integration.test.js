@@ -124,7 +124,7 @@ test('a Google event lands in M365 as a busy block', async () => {
 
   const [copy] = copies(api.ms);
   assert.ok(copy, 'a copy must appear on the M365 side');
-  assert.equal(copy.subject, 'Zajete', 'the title must not leak to the other side');
+  assert.equal(copy.subject, 'Busy', 'the title must not leak to the other side');
   assert.equal(copy.showAs, 'busy');
   assert.equal(copy.sensitivity, 'private');
   assert.equal(copy.isReminderOn, false);

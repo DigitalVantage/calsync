@@ -12,6 +12,10 @@ The single source of truth for tasks in this project.
       runs as UID 1000 — `EACCES` on both the token store and the heartbeat, so
       the healthcheck had nothing to read. Fixed by making the mount writable by
       UID 1000; the steady state is now zero operations every 5 minutes
+- [ ] **Before deploying the next build**: add `BUSY_TITLE=Zajete` to the Coolify
+      environment. The default changed to `Busy`, and our deployment relied on
+      the default — without the override the first pass retitles every existing
+      copy on both calendars
 - [ ] Due 2026-08-11 (one week after the first live pass): check the logs for
       `invalid_grant` and `DELETIONS HELD BACK`
 
@@ -61,6 +65,10 @@ The single source of truth for tasks in this project.
 - [x] English pass across source comments, runtime messages, tests and docs
 - [x] `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
 - [x] Repository and package metadata under the `DigitalVantage` organization
-- [x] Decisions on record: `BUSY_TITLE` stays `Zajete`, because changing it
-      would retitle every existing copy on the next pass; `TODO.md` stays in the
-      open, because nothing in it is sensitive
+- [x] Decisions on record: `BUSY_TITLE` now defaults to `Busy`, because an
+      English-language repository shipping a Polish default is the most visible
+      trace of this having been an internal tool. The earlier decision to keep
+      `Zajete` was reversed once it was clear the cost falls on our own
+      deployment alone — one retitling pass, no deletions — and not on anyone
+      adopting the project; `TODO.md` stays in the open, because nothing in it
+      is sensitive
