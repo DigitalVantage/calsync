@@ -6,11 +6,9 @@
  * and the exit code. Wiring lives in src/app.js, decisions in src/sync.js.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-
 import { createCalendars } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
+import { createHeartbeat } from '../src/heartbeat.js';
 import { createLogger } from '../src/log.js';
 import { runOnce } from '../src/sync.js';
 
@@ -28,16 +26,7 @@ try {
 const log = createLogger({ level: cfg.logLevel });
 const { google, graph } = createCalendars({ cfg, log });
 
-/** Trace of the last pass - read by the container healthcheck. */
-function touchHeartbeat() {
-  if (!cfg.heartbeatPath) return;
-  try {
-    mkdirSync(dirname(cfg.heartbeatPath), { recursive: true });
-    writeFileSync(cfg.heartbeatPath, `${Date.now()}\n`);
-  } catch (e) {
-    log.debug(`Cannot write ${cfg.heartbeatPath}: ${e.message}`);
-  }
-}
+const touchHeartbeat = createHeartbeat(cfg.heartbeatPath, log);
 
 // Docker stops the container with SIGTERM. Being interrupted mid-pass does not
 // corrupt state (the state lives in the markers), but we wait for the iteration
