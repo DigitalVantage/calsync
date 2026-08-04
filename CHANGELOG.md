@@ -4,3 +4,16 @@ Format wg [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/),
 wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
 
 ## [Unreleased]
+
+### Added
+
+- Dwukierunkowa synchronizacja oparta o znacznik `[dvsync1:<klucz>:<hash>]`
+  w opisie kopii — bez bazy i bez pliku stanu.
+- Rozpoznawanie serii cyklicznych: klucz źródła zawiera datę początku, bo cała
+  seria dzieli jeden `iCalUID`.
+- Pomijanie zdarzeń, które nie blokują terminu: odrzuconych zaproszeń i terminów
+  oznaczonych jako wolne.
+- Deduplikacja spotkań, na które zaproszone są oba adresy — wspólny `iCalUID`
+  i ten sam start oznaczają, że kopia jest zbędna.
+- Bezpiecznik `MAX_DELETES_PER_RUN`: wstrzymuje kasowanie przy podejrzanie dużej
+  liczbie osieroconych kopii albo pustej odpowiedzi kalendarza źródłowego.
