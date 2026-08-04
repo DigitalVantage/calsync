@@ -26,8 +26,10 @@ The single source of truth for tasks in this project.
 - [x] Source comments and runtime messages in English
 - [x] Tests in English
 - [x] CHANGELOG and `.env.example` in English
-- [ ] `LICENSE` — without it nobody may legally use the code
-- [ ] `package.json`: English description, drop `"private": true`
+- [x] `LICENSE` — MIT, without it nobody may legally use the code
+- [x] `package.json`: English description, license, author, repository
+      (`"private": true` stays — it only blocks `npm publish`, and this is an
+      application, not a library)
 - [ ] Attribution — nothing in the repository says who wrote it
 - [ ] Decide on `BUSY_TITLE` default (`Zajete` → `Busy`); changing it retitles
       every existing copy on the next pass
@@ -57,3 +59,4 @@ The single source of truth for tasks in this project.
 - [x] Continuous mode with signal handling, heartbeat, container healthcheck
 - [x] Docker image for Coolify (non-root, volume for tokens)
 - [x] Tests: core, adapters, HTTP, tokens, configuration, integration
+- [x] Tests: token store, logger, container healthcheck
