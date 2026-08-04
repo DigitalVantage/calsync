@@ -22,7 +22,7 @@ function event(over = {}) {
     side: 'google',
     id,
     uid: `${id}@example.com`,
-    title: 'Spotkanie',
+    title: 'Meeting',
     start: '2026-08-03T09:00:00.000Z',
     end: '2026-08-03T10:00:00.000Z',
     allDay: false,
@@ -79,12 +79,12 @@ test('a new event creates a copy with the placeholder title', () => {
 
 test('COPY_TITLES=true carries the original title over', () => {
   const plan = planDirection({
-    srcEvents: [event({ title: 'Rozmowa kwalifikacyjna' })],
+    srcEvents: [event({ title: 'Job interview' })],
     dstEvents: [],
     srcSide: 'google',
     cfg: { ...cfg, copyTitles: true },
   });
-  assert.equal(plan.creates[0].event.title, 'Rozmowa kwalifikacyjna');
+  assert.equal(plan.creates[0].event.title, 'Job interview');
 });
 
 test('a second pass with no changes does nothing', () => {
@@ -98,7 +98,7 @@ test('a second pass with no changes does nothing', () => {
   assert.deepEqual(
     [plan.creates.length, plan.updates.length, plan.deletes.length],
     [0, 0, 0],
-    'stabilnosc miedzy przebiegami to caly sens znacznika',
+    'stability across passes is the whole point of the marker',
   );
 });
 
@@ -143,8 +143,8 @@ test('a vanished source gets its orphaned copies deleted', () => {
 });
 
 test('a meeting visible natively on both sides is not duplicated', () => {
-  const src = event({ uid: 'wspolny@example.com' });
-  const nativeTwin = event({ side: 'ms', uid: 'wspolny@example.com', title: 'To samo spotkanie' });
+  const src = event({ uid: 'shared@example.com' });
+  const nativeTwin = event({ side: 'ms', uid: 'shared@example.com', title: 'The same meeting' });
   const plan = planDirection({ srcEvents: [src], dstEvents: [nativeTwin], srcSide: 'google', cfg });
 
   assert.equal(plan.creates.length, 0);
@@ -152,8 +152,8 @@ test('a meeting visible natively on both sides is not duplicated', () => {
 });
 
 test('a copy becomes redundant once the meeting shows up natively on the other side', () => {
-  const src = event({ uid: 'wspolny@example.com' });
-  const nativeTwin = event({ side: 'ms', uid: 'wspolny@example.com' });
+  const src = event({ uid: 'shared@example.com' });
+  const nativeTwin = event({ side: 'ms', uid: 'shared@example.com' });
   const plan = planDirection({
     srcEvents: [src],
     dstEvents: [nativeTwin, copyOf(src)],

@@ -72,7 +72,7 @@ test('exhausting the retries throws with the status code', async () => {
     assert.equal(e.status, 503);
     return true;
   });
-  assert.equal(calls.length, 3, 'pierwsza proba plus dwa ponowienia');
+  assert.equal(calls.length, 3, 'the first attempt plus two retries');
 });
 
 test('a network error is retried', async () => {

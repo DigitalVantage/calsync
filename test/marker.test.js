@@ -20,14 +20,14 @@ test('a missing marker is null, not an exception', () => {
   assert.equal(readMarker(undefined), null);
   assert.equal(readMarker(null), null);
   assert.equal(readMarker(''), null);
-  assert.equal(readMarker('zwykly opis spotkania'), null);
+  assert.equal(readMarker('an ordinary meeting description'), null);
   assert.equal(readMarker('[dvsync0:g123:abc]'), null, 'a different marker version is ignored');
 });
 
 test('instances of a recurring series get different keys despite a shared iCalUID', () => {
   // This is why the start goes into the key. Google and Graph both return
   // expanded instances of a series, but the iCalUID is one for the whole series.
-  const uid = 'seria@google.com';
+  const uid = 'series@google.com';
   const a = sourceKey('google', uid, '2026-08-03T09:00:00.000Z');
   const b = sourceKey('google', uid, '2026-08-10T09:00:00.000Z');
   assert.notEqual(a, b);

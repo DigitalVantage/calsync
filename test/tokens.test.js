@@ -79,9 +79,9 @@ test('a rotated refresh token goes into the store and is used from then on', asy
 
   await getToken();
   assert.equal(store.data['test.refresh_token'], 'rotated-1');
-  clock += 2 * 3600_000; // access token wygasl, potrzebne kolejne odswiezenie
+  clock += 2 * 3600_000; // the access token expired, another refresh is due
   await getToken();
-  assert.equal(http.calls[1].refresh_token, 'rotated-1', 'drugie odswiezenie idzie juz nowym tokenem');
+  assert.equal(http.calls[1].refresh_token, 'rotated-1', 'the second refresh already uses the rotated token');
   assert.equal(store.data['test.refresh_token'], 'rotated-2');
 });
 

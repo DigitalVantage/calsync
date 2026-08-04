@@ -37,20 +37,20 @@ test('Google: event normalization', async () => {
         },
         {
           id: 'e2',
-          summary: 'Wolne',
+          summary: 'Day off',
           transparency: 'transparent',
           start: { dateTime: '2026-08-03T14:00:00Z' },
           end: { dateTime: '2026-08-03T15:00:00Z' },
         },
         {
           id: 'e3',
-          summary: 'Urlop',
+          summary: 'Vacation',
           start: { date: '2026-08-10' },
           end: { date: '2026-08-15' },
         },
         {
           id: 'e4',
-          summary: 'Odrzucone',
+          summary: 'Declined',
           attendees: [{ self: true, responseStatus: 'declined' }],
           start: { dateTime: '2026-08-04T09:00:00Z' },
           end: { dateTime: '2026-08-04T10:00:00Z' },
@@ -77,7 +77,7 @@ test('Google: event normalization', async () => {
       uid: 'e1@google.com',
       busy: true,
     },
-    'czasy z offsetem sa sprowadzane do UTC',
+    'times carrying an offset are normalized to UTC',
   );
   assert.equal(events[1].busy, false, 'transparency=transparent means a free slot');
   assert.deepEqual(
@@ -98,7 +98,7 @@ test('Google: calendar annotations and cancelled events are not events', async (
       items: [
         { id: 'a', eventType: 'workingLocation', summary: 'Biuro', ...base },
         { id: 'b', eventType: 'birthday', summary: 'Urodziny', start: { date: '2026-08-03' }, end: { date: '2026-08-04' } },
-        { id: 'c', status: 'cancelled', summary: 'Odwolane', ...base },
+        { id: 'c', status: 'cancelled', summary: 'Cancelled', ...base },
         { id: 'd', eventType: 'outOfOffice', summary: 'Poza biurem', ...base },
         { id: 'e', eventType: 'focusTime', summary: 'Skupienie', ...base },
         { id: 'f', summary: 'Zwykle', ...base },
@@ -124,14 +124,14 @@ test('Google: pagination walks every page', async () => {
   const events = await createGoogleCalendar({ http, getToken }).list(...WINDOW);
 
   assert.deepEqual(events.map((e) => e.id), ['a', 'b']);
-  assert.equal(http.calls[0].url.searchParams.get('singleEvents'), 'true', 'serie musza przyjsc rozwiniete');
+  assert.equal(http.calls[0].url.searchParams.get('singleEvents'), 'true', 'a recurring series must arrive already expanded');
   assert.equal(http.calls[1].url.searchParams.get('pageToken'), 'p2');
 });
 
 test('Google: a non-primary calendar is URL-encoded into the path', async () => {
   const http = fakeHttp([{ items: [] }]);
-  await createGoogleCalendar({ http, getToken, calendarId: 'praca@example.com' }).list(...WINDOW);
-  assert.match(http.calls[0].url.pathname, /calendars\/praca%40example\.com\/events$/);
+  await createGoogleCalendar({ http, getToken, calendarId: 'work@example.com' }).list(...WINDOW);
+  assert.match(http.calls[0].url.pathname, /calendars\/work%40example\.com\/events$/);
 });
 
 test('Google: created copies are private, reminder-free and carry the marker', async () => {
@@ -178,20 +178,20 @@ test('Graph: event normalization', async () => {
         {
           id: 'm1',
           iCalUId: 'uid-1',
-          subject: 'Przeglad',
+          subject: 'Review',
           start: { dateTime: '2026-08-03T09:00:00.0000000' },
           end: { dateTime: '2026-08-03T10:00:00.0000000' },
         },
         {
           id: 'm2',
-          subject: 'Wolne',
+          subject: 'Day off',
           showAs: 'free',
           start: { dateTime: '2026-08-03T12:00:00.0000000' },
           end: { dateTime: '2026-08-03T13:00:00.0000000' },
         },
         {
           id: 'm3',
-          subject: 'Odrzucone',
+          subject: 'Declined',
           responseStatus: { response: 'declined' },
           start: { dateTime: '2026-08-04T09:00:00.0000000' },
           end: { dateTime: '2026-08-04T10:00:00.0000000' },
@@ -205,7 +205,7 @@ test('Graph: event normalization', async () => {
         },
         {
           id: 'm5',
-          subject: 'Odwolane',
+          subject: 'Cancelled',
           isCancelled: true,
           start: { dateTime: '2026-08-06T09:00:00.0000000' },
           end: { dateTime: '2026-08-06T10:00:00.0000000' },
@@ -216,7 +216,7 @@ test('Graph: event normalization', async () => {
 
   const events = await createGraphCalendar({ http, getToken }).list(...WINDOW);
 
-  assert.deepEqual(events.map((e) => e.id), ['m1', 'm2', 'm3', 'm4'], 'odwolane odpadaja');
+  assert.deepEqual(events.map((e) => e.id), ['m1', 'm2', 'm3', 'm4'], 'cancelled events are dropped');
   assert.equal(events[0].start, '2026-08-03T09:00:00.000Z', 'a time with no Z suffix is UTC from the Prefer header');
   assert.equal(events[0].uid, 'uid-1');
   assert.equal(events[1].busy, false);
@@ -232,7 +232,7 @@ test('Graph: an all-day event in a non-UTC zone yields the correct date', async 
       value: [
         {
           id: 'm1',
-          subject: 'Urlop',
+          subject: 'Vacation',
           isAllDay: true,
           start: { dateTime: '2026-08-09T22:00:00.0000000' },
           end: { dateTime: '2026-08-14T22:00:00.0000000' },

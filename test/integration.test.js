@@ -62,7 +62,7 @@ function fakeApi() {
       return reply(200, ms.get(id));
     }
 
-    throw new Error(`Nieobsluzone w atrapie: ${method} ${pathname}`);
+    throw new Error(`Unhandled in the fake: ${method} ${pathname}`);
   }
 
   return {
@@ -73,7 +73,7 @@ function fakeApi() {
       google.set(id, {
         id,
         iCalUID: `${id}@google.com`,
-        summary: 'Spotkanie w Google',
+        summary: 'Meeting in Google',
         start: { dateTime: '2026-08-03T09:00:00Z' },
         end: { dateTime: '2026-08-03T10:00:00Z' },
         ...over,
@@ -83,7 +83,7 @@ function fakeApi() {
       ms.set(id, {
         id,
         iCalUId: id,
-        subject: 'Spotkanie w M365',
+        subject: 'Meeting in M365',
         start: { dateTime: '2026-08-04T13:00:00.0000000' },
         end: { dateTime: '2026-08-04T14:00:00.0000000' },
         ...over,
@@ -118,7 +118,7 @@ const natives = (map) => [...map.values()].filter((e) => !readMarker(e.descripti
 
 test('a Google event lands in M365 as a busy block', async () => {
   const { api, run } = harness();
-  api.addGoogle('src-1', { summary: 'Rozmowa o podwyzce' });
+  api.addGoogle('src-1', { summary: 'Salary review' });
 
   await run();
 
@@ -204,7 +204,7 @@ test('a deleted source takes its copy with it', async () => {
   const { api, run } = harness();
   api.addGoogle('src-1');
   api.addGoogle('src-2', {
-    summary: 'Zostaje',
+    summary: 'Stays',
     start: { dateTime: '2026-08-06T09:00:00Z' },
     end: { dateTime: '2026-08-06T10:00:00Z' },
   });
