@@ -189,6 +189,8 @@ the next".
 
 Issues and PRs welcome.
 
+- [CONTRIBUTING.md](CONTRIBUTING.md) — development setup, design constraints and commit conventions
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
 - [SECURITY.md](SECURITY.md) — vulnerability reporting (`security@digitalvantage.pl`)
 
 ## License

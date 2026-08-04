@@ -35,8 +35,8 @@ The single source of truth for tasks in this project.
 - [x] `BUSY_TITLE` stays `Zajete` — changing it would retitle every existing
       copy on the next pass, and the README tagline is Polish anyway
 - [ ] Decide whether `TODO.md` belongs in a public repository at all
-- [ ] Optional, to match `nextjs-payload-starter`: `CONTRIBUTING.md` and
-      `CODE_OF_CONDUCT.md`
+- [x] `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`, matching
+      `nextjs-payload-starter`
 - [ ] Flip visibility to public when ready (`gh repo edit --visibility public`)
 
 ## Considered later
