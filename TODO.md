@@ -43,9 +43,31 @@ The single source of truth for tasks in this project.
       tagged, and `Unreleased` now carries a breaking change (`BUSY_TITLE`)
 - [ ] Set the repository description and topics on GitHub — both are empty
 - [ ] Flip visibility to public (`gh repo edit --visibility public`)
-- [ ] Protect `main` once public: required CI checks, linear history, no
-      force-push, no deletion. Branch protection on a private repository needs a
-      paid plan, so this waits for the flip
+- [ ] Protect `main` — confirmed blocked while the repository is private: both
+      the branch-protection and the rulesets API answer `403 Upgrade to GitHub
+      Pro or make this repository public`. Run straight after the flip:
+
+      ```bash
+      gh api -X PUT repos/DigitalVantage/calsync/branches/main/protection \
+        --input .github/branch-protection.json
+      ```
+
+      The payload lives in `.github/branch-protection.json` so the rules are
+      reviewable and reproducible instead of living in a browser tab. It is kept
+      free of comment keys because the file is posted to the API verbatim.
+
+      Admins keep direct push (`enforce_admins: false`) so a solo maintainer is
+      not locked out — requiring a review with one maintainer means nobody can
+      ever merge. Outside contributors open PRs from forks and hit the required
+      checks either way. The `contexts` entries must match the job names in
+      `.github/workflows/ci.yml` exactly; renaming a job there without renaming
+      it here silently stops gating merges. Verify with:
+
+      ```bash
+      gh api repos/DigitalVantage/calsync/branches/main/protection \
+        --jq '{checks: .required_status_checks.contexts, linear: .required_linear_history.enabled,
+               force: .allow_force_pushes.enabled, delete: .allow_deletions.enabled}'
+      ```
 
 ## Considered later
 
