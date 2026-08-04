@@ -91,7 +91,15 @@ test('a hung request is abandoned on its deadline and retried', async () => {
     fetchImpl: (_url, init) =>
       new Promise((_resolve, reject) => {
         signals.push(init.signal);
-        init.signal.addEventListener('abort', () => reject(init.signal.reason));
+        // AbortSignal.timeout's timer is unref'd, and this fake performs no real
+        // I/O, so nothing here would hold the event loop open: it drains, the
+        // deadline never fires and the request hangs forever. A ref'd timer
+        // stands in for the socket a real fetch would be keeping alive.
+        const socket = setTimeout(() => {}, 1_000);
+        init.signal.addEventListener('abort', () => {
+          clearTimeout(socket);
+          reject(init.signal.reason);
+        });
       }),
   });
 
