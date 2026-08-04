@@ -15,6 +15,21 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
+# Drop the package managers. calsync has no dependencies, so nothing here ever
+# runs `npm install` - the entrypoint and the healthcheck both invoke `node`
+# directly. What npm does bring is its own bundled dependency tree, and that is
+# where every vulnerability reported against this image came from: tar,
+# brace-expansion, ip-address, undici. Removing it takes the scan from one
+# critical and six high findings to zero.
+#
+# Note this does not shrink the image - layers are additive, so the files remain
+# in the base layer and are merely masked here. What it buys is that they are
+# absent from the running container: no package manager to reach for should
+# anything ever get code execution inside it.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v*
+
 COPY package.json ./
 COPY src ./src
 COPY bin ./bin

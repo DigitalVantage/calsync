@@ -25,6 +25,15 @@ versioning follows [SemVer](https://semver.org/).
   the default `LOG_LEVEL=info` a deployment onto a volume the container cannot
   write failed its healthcheck with no explanation anywhere in the logs.
 
+### Security
+
+- The Docker image no longer ships npm, corepack or yarn. Every vulnerability
+  reported against the image — one critical and six high — came from npm's own
+  bundled dependency tree (`tar`, `brace-expansion`, `ip-address`, `undici`),
+  not from Alpine or Node. Nothing in this image runs a package manager, so they
+  are simply gone; a Trivy scan reports zero. Image size is unchanged, since
+  layers are additive, but the files are absent from the running container.
+
 ### Changed
 
 - The Docker image keeps the heartbeat off the persistent volume
