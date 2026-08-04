@@ -17,3 +17,5 @@ wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
   i ten sam start oznaczają, że kopia jest zbędna.
 - Bezpiecznik `MAX_DELETES_PER_RUN`: wstrzymuje kasowanie przy podejrzanie dużej
   liczbie osieroconych kopii albo pustej odpowiedzi kalendarza źródłowego.
+- Ponawianie zapytań przy 429/5xx z uwzględnieniem `Retry-After`, w tym limitów
+  Google zgłaszanych jako 403 `rateLimitExceeded`.
