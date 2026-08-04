@@ -45,7 +45,7 @@ test('a junk boolean value fails loudly instead of silently changing behavior', 
   // The classic trap: `docker run --env-file` takes a trailing comment
   // as part of the value.
   assert.throws(
-    () => loadConfig({ ...minimal, COPY_TITLES: 'false        # komentarz' }),
+    () => loadConfig({ ...minimal, COPY_TITLES: 'false        # comment' }),
     /COPY_TITLES/,
   );
 });
@@ -53,7 +53,7 @@ test('a junk boolean value fails loudly instead of silently changing behavior', 
 test('a bad direction and a bad window are rejected', () => {
   assert.throws(() => loadConfig({ ...minimal, DIRECTIONS: 'g2g' }), /DIRECTIONS/);
   assert.throws(() => loadConfig({ ...minimal, WINDOW_FUTURE_DAYS: '0' }), /WINDOW_FUTURE_DAYS/);
-  assert.throws(() => loadConfig({ ...minimal, WINDOW_PAST_DAYS: 'siedem' }), /WINDOW_PAST_DAYS/);
+  assert.throws(() => loadConfig({ ...minimal, WINDOW_PAST_DAYS: 'seven' }), /WINDOW_PAST_DAYS/);
 });
 
 test('an empty TOKEN_STORE disables state persistence', () => {
