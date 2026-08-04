@@ -39,8 +39,14 @@ The single source of truth for tasks in this project.
 - [x] CI on every push: tests on Node 20, 22 and 24, a guard on the
       zero-dependency rule, and a Docker image build with a smoke test
 - [x] Contributor rules: issue forms, a pull request template and `CODEOWNERS`
-- [ ] Tag the release and settle its version — the changelog's `1.0.0` was never
-      tagged, and `Unreleased` now carries a breaking change (`BUSY_TITLE`)
+- [x] Settled the release version: everything folded into a single `1.0.0`,
+      tagged `v1.0.0`, since that version was never tagged nor published and the
+      repository has never been public — there is no earlier public release for
+      the `BUSY_TITLE` change to break. The changelog now describes the shipped
+      state rather than a delta from a version nobody ever saw. Our own
+      deployment still needs the `BUSY_TITLE=Zajete` override above
+- [ ] Push `main` and the `v1.0.0` tag (`git push origin main --follow-tags`),
+      then confirm all five CI jobs pass on their first run
 - [ ] Set the repository description and topics on GitHub — both are empty
 - [ ] Flip visibility to public (`gh repo edit --visibility public`)
 - [ ] Protect `main` — confirmed blocked while the repository is private: both
