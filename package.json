@@ -2,7 +2,7 @@
   "name": "calsync",
   "version": "1.0.0",
   "description": "Two-way Google Calendar <-> Microsoft 365 sync — no database, no dependencies, no webhooks. Maintained by Digital Vantage.",
-  "homepage": "https://digitalvantage.pl",
+  "homepage": "https://www.digitalvantage.pl/go/git",
   "keywords": [
     "calendar",
     "google-calendar",

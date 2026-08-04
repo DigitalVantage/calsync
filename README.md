@@ -251,9 +251,9 @@ hear if you ship something cool on top.
 
 **Digital Vantage** — partnerstwo technologiczne dla firm B2B w Polsce.
 
-- Website: <https://www.digitalvantage.pl>
+- Website: <https://www.digitalvantage.pl/go/git>
 - Email: <kontakt@digitalvantage.pl>
 - GitHub: [@DigitalVantage](https://github.com/DigitalVantage)
 
 If you need a partner to build, integrate or maintain systems like this —
-[get in touch](https://www.digitalvantage.pl).
+[get in touch](https://www.digitalvantage.pl/go/git).
