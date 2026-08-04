@@ -181,3 +181,25 @@ the next".
 | `0` | Pass completed |
 | `1` | Configuration, authorization, or API error |
 | `2` | Pass completed, but the guard held back deletions |
+
+## Contributing
+
+Issues and PRs welcome.
+
+- [SECURITY.md](SECURITY.md) — vulnerability reporting (`security@digitalvantage.pl`)
+
+## License
+
+[MIT](LICENSE) — Digital Vantage. Do whatever you want with it; we'd love to
+hear if you ship something cool on top.
+
+## Maintainer
+
+**Digital Vantage** — partnerstwo technologiczne dla firm B2B w Polsce.
+
+- Website: <https://www.digitalvantage.pl>
+- Email: <kontakt@digitalvantage.pl>
+- GitHub: [@DigitalVantage](https://github.com/DigitalVantage)
+
+If you need a partner to build, integrate or maintain systems like this —
+[get in touch](https://www.digitalvantage.pl).

@@ -1,7 +1,8 @@
 {
   "name": "calsync",
   "version": "1.0.0",
-  "description": "Two-way Google Calendar <-> Microsoft 365 sync, no database and no dependencies",
+  "description": "Two-way Google Calendar <-> Microsoft 365 sync — no database, no dependencies, no webhooks. Maintained by Digital Vantage.",
+  "homepage": "https://digitalvantage.pl",
   "keywords": [
     "calendar",
     "google-calendar",
@@ -11,7 +12,7 @@
     "double-booking"
   ],
   "license": "MIT",
-  "author": "Konrad Barejko",
+  "author": "Digital Vantage",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kbarejko/calsync.git"
