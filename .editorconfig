@@ -1,0 +1,18 @@
+# There is no linter and no formatter here - zero dependencies applies to
+# tooling too. This is the whole style guide, and every editor honors it.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+# Two trailing spaces are a line break in Markdown.
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab
