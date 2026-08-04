@@ -11,8 +11,8 @@ wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
   w opisie kopii — bez bazy i bez pliku stanu.
 - Rozpoznawanie serii cyklicznych: klucz źródła zawiera datę początku, bo cała
   seria dzieli jeden `iCalUID`.
-- Pomijanie zdarzeń, które nie blokują terminu: odrzuconych zaproszeń i terminów
-  oznaczonych jako wolne.
+- Pomijanie zdarzeń, które nie blokują terminu: odrzuconych zaproszeń, terminów
+  oznaczonych jako wolne oraz adnotacji Google (`workingLocation`, `birthday`).
 - Deduplikacja spotkań, na które zaproszone są oba adresy — wspólny `iCalUID`
   i ten sam start oznaczają, że kopia jest zbędna.
 - Bezpiecznik `MAX_DELETES_PER_RUN`: wstrzymuje kasowanie przy podejrzanie dużej
@@ -21,3 +21,5 @@ wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
   Google zgłaszanych jako 403 `rateLimitExceeded`.
 - Cache access tokenów i trwała rotacja refresh tokenów (`TOKEN_STORE`) — bez
   tego autoryzacja Microsoftu wygasa po okresie bezczynności.
+- Adaptery Google Calendar API v3 i Microsoft Graph z obsługą stronicowania.
+- Obsługa zdarzeń całodniowych po obu stronach (`SKIP_ALL_DAY=false`).
