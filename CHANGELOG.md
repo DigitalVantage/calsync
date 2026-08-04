@@ -27,6 +27,15 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Changed
 
+- The Docker image keeps the heartbeat off the persistent volume
+  (`HEARTBEAT_FILE=/tmp/calsync-heartbeat`). A heartbeat that survives a restart
+  lets a fresh container inherit its predecessor's proof of life and report
+  healthy before completing a single pass. It also decouples the healthcheck
+  from whether a mounted volume happens to be writable. `.env.example` no longer
+  sets the variable, because `docker run --env-file` would override the image.
+- The healthcheck start period dropped from 120s to 30s. The first pass writes
+  the heartbeat about a second after start, so the old value only delayed every
+  deployment.
 - Source comments, runtime messages, tests and documentation translated to
   English ahead of publishing the repository.
 - Package metadata now points at the Digital Vantage organization.

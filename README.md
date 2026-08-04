@@ -107,15 +107,17 @@ elapses, and you get to repeat the bootstrap.
 > **The volume has to be writable by UID 1000.** The container runs as the
 > non-root `node` user, and a mount placed over `/app/data` brings its own
 > ownership with it — the `chown` in the Dockerfile does not apply to it. A
-> host directory created by root produces `EACCES`, which costs you both the
-> token rotation and the heartbeat; the healthcheck then reports the container
-> unhealthy while the sync itself works fine. Use a named Docker volume, which
-> inherits ownership from the image, or `chown -R 1000:1000` the host directory.
->
-> To keep the healthcheck independent of that volume entirely, point
-> `HEARTBEAT_FILE` at a path outside it, e.g. `/tmp/calsync-heartbeat`. The
-> heartbeat is evidence about the running container and has no reason to
-> survive a restart.
+> host directory created by root produces `EACCES` and the rotated token is
+> lost on every restart, with a warning in the log as the only sign. Use a named
+> Docker volume, which inherits ownership from the image, or `chown -R 1000:1000`
+> the host directory.
+
+The heartbeat deliberately does **not** live on that volume: the image sets
+`HEARTBEAT_FILE=/tmp/calsync-heartbeat`. It is evidence about the loop running
+right now, and a file surviving a restart would let a fresh container inherit
+its predecessor's proof of life — reporting healthy before completing a single
+pass. It also keeps the healthcheck measuring whether the sync is alive rather
+than whether a mounted volume happens to be writable.
 
 > `docker run --env-file` **does not support trailing comments** — it takes the
 > rest of the line as the value. That is why comments in `.env.example` sit on
@@ -136,7 +138,7 @@ elapses, and you get to repeat the bootstrap.
 | `MAX_DELETES_PER_RUN` | `25` | Delete guard — see below. `0` disables it |
 | `GOOGLE_CALENDAR_ID` | `primary` | See "Write to the default calendar" |
 | `TOKEN_STORE` | `data/tokens.json` | Empty value disables persisting rotated tokens |
-| `HEARTBEAT_FILE` | `data/heartbeat` | Read by the container healthcheck |
+| `HEARTBEAT_FILE` | `data/heartbeat` | Read by the container healthcheck. The Docker image overrides it to `/tmp/calsync-heartbeat`, off the persistent volume |
 | `LOG_LEVEL` | `info` | `error` \| `warn` \| `info` \| `debug` |
 | `HTTP_RETRIES` | `4` | Retries on 429/5xx, honoring `Retry-After` |
 | `DRY_RUN` | `false` | Same as `--dry-run` |

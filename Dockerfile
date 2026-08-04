@@ -1,9 +1,17 @@
 FROM node:24-alpine
 
-# The default TOKEN_STORE and HEARTBEAT_FILE paths are relative to WORKDIR, so
-# they land in /app/data on their own - no need to repeat them here.
+# TOKEN_STORE defaults to a path relative to WORKDIR, so it lands in /app/data
+# on its own and persists across restarts, which is the point of it.
+#
+# The heartbeat is moved off that volume deliberately. It is evidence about the
+# currently running loop, and a file surviving a restart would let a fresh
+# container inherit its predecessor's proof of life - reporting healthy before
+# it has completed a single pass. Keeping it in /tmp also means the healthcheck
+# measures whether the loop is alive rather than whether a mounted volume
+# happens to be writable.
 ENV NODE_ENV=production \
-    INTERVAL_MINUTES=5
+    INTERVAL_MINUTES=5 \
+    HEARTBEAT_FILE=/tmp/calsync-heartbeat
 
 WORKDIR /app
 
