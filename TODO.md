@@ -30,10 +30,14 @@ The single source of truth for tasks in this project.
 - [x] `package.json`: English description, license, author, repository
       (`"private": true` stays — it only blocks `npm publish`, and this is an
       application, not a library)
-- [ ] Attribution — nothing in the repository says who wrote it
-- [ ] Decide on `BUSY_TITLE` default (`Zajete` → `Busy`); changing it retitles
-      every existing copy on the next pass
+- [x] Attribution — `Maintainer` section, `SECURITY.md`, MIT held by Digital
+      Vantage, repository moved to the `DigitalVantage` organization
+- [x] `BUSY_TITLE` stays `Zajete` — changing it would retitle every existing
+      copy on the next pass, and the README tagline is Polish anyway
 - [ ] Decide whether `TODO.md` belongs in a public repository at all
+- [ ] Optional, to match `nextjs-payload-starter`: `CONTRIBUTING.md` and
+      `CODE_OF_CONDUCT.md`
+- [ ] Flip visibility to public when ready (`gh repo edit --visibility public`)
 
 ## Considered later
 
