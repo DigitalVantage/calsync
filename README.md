@@ -21,7 +21,7 @@ Recurring series are not mapped one-to-one. Google expands them via
 instances. No RRULE logic anywhere. The source key includes the start date
 precisely because every instance of a series shares one `iCalUID`.
 
-```
+```text
 src/
   config.js   environment validation (pure function)
   app.js      wiring: tokens -> adapters
@@ -109,7 +109,7 @@ elapses, and you get to repeat the bootstrap.
 ## Settings
 
 | Variable | Default | Notes |
-|---|---|---|
+| --- | --- | --- |
 | `COPY_TITLES` | `false` | `false` = copies are titled with `BUSY_TITLE`. Enable only if you really want the content on both sides |
 | `BUSY_TITLE` | `Zajete` | Title used for copies when `COPY_TITLES=false` |
 | `SKIP_ALL_DAY` | `true` | All-day events are skipped — otherwise one side's vacation blocks whole days on the other |
@@ -177,7 +177,7 @@ the next".
 ## Exit codes
 
 | Code | Meaning |
-|---|---|
+| --- | --- |
 | `0` | Pass completed |
 | `1` | Configuration, authorization, or API error |
 | `2` | Pass completed, but the guard held back deletions |
