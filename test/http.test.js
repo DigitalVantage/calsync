@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { HttpError, createHttpClient } from '../src/http.js';
 
-/** Odpowiedz o ksztalcie, ktorego uzywa klient. */
+/** A response shaped the way the client consumes it. */
 function response(status, body = '', headers = {}) {
   const lower = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
   return {
@@ -93,7 +93,7 @@ test('an HTTP error carries the parsed body for analysis', async () => {
 test('the error message does not drag the query string along', async () => {
   const { http } = clientOver([response(400, 'nope')]);
   await assert.rejects(
-    () => http.json('https://api.example.com/v1/events?timeMin=2026-08-03&pageToken=dlugi-token'),
+    () => http.json('https://api.example.com/v1/events?timeMin=2026-08-03&pageToken=a-very-long-token'),
     (e) => {
       assert.equal(e.message.includes('pageToken'), false);
       assert.match(e.message, /https:\/\/api\.example\.com\/v1\/events -> 400/);

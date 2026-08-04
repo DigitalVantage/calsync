@@ -18,7 +18,7 @@ function memoryStore(initial = {}) {
   };
 }
 
-/** http.form zwracajacy kolejne przygotowane odpowiedzi. */
+/** http.form serving prepared responses in order. */
 function fakeHttp(responses) {
   const calls = [];
   const queue = [...responses];

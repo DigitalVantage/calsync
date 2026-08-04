@@ -5,7 +5,7 @@ import { createGoogleCalendar } from '../src/google.js';
 import { createGraphCalendar } from '../src/graph.js';
 import { makeMarker } from '../src/marker.js';
 
-/** http.json zwracajacy kolejne przygotowane strony i zapisujacy zapytania. */
+/** http.json serving prepared pages in order and recording every request. */
 function fakeHttp(pages = []) {
   const calls = [];
   const queue = [...pages];
@@ -58,7 +58,7 @@ test('Google: event normalization', async () => {
         {
           id: 'e5',
           summary: 'Copy',
-          description: `nota\n\n${marker}`,
+          description: `note\n\n${marker}`,
           start: { dateTime: '2026-08-05T09:00:00Z' },
           end: { dateTime: '2026-08-05T10:00:00Z' },
         },
