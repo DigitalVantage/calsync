@@ -42,9 +42,26 @@ export function planDirection({ srcEvents, dstEvents, srcSide, cfg }) {
   // Copies that already exist on the destination side. Filtering by prefix:
   // copies of the opposite direction, which may live on the same calendar, are
   // none of our business in this pass.
+  //
+  // Two copies can end up carrying the same source key when two passes race -
+  // two containers pointed at one mailbox, most realistically. Keyed by marker
+  // alone the second would simply shadow the first in the map, and a shadowed
+  // copy is invisible to the deletion pass below: it would survive forever.
+  // So keep one and hand the rest over as orphans. The winner is picked by id
+  // rather than by arrival order, so that two racing passes agree on which copy
+  // stays instead of each deleting the other's.
   const existing = new Map();
+  const duplicates = [];
   for (const ev of dstEvents) {
-    if (ev.marker?.key.startsWith(prefix)) existing.set(ev.marker.key, ev);
+    if (!ev.marker?.key.startsWith(prefix)) continue;
+    const seen = existing.get(ev.marker.key);
+    if (!seen) {
+      existing.set(ev.marker.key, ev);
+      continue;
+    }
+    const [survivor, extra] = seen.id <= ev.id ? [seen, ev] : [ev, seen];
+    existing.set(ev.marker.key, survivor);
+    duplicates.push(extra);
   }
 
   // Native events on the destination side - when both addresses are invited to
@@ -79,8 +96,8 @@ export function planDirection({ srcEvents, dstEvents, srcSide, cfg }) {
   }
 
   // Orphaned copies: the source is gone, has been moved, stopped being eligible,
-  // or is now covered by a native event.
-  const deletes = [];
+  // is now covered by a native event, or is a duplicate of a copy we keep.
+  const deletes = [...duplicates];
   for (const [key, copy] of existing) {
     if (!keep.has(key)) deletes.push(copy);
   }

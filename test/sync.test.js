@@ -33,7 +33,7 @@ function event(over = {}) {
   };
 }
 
-/** Kopia tak, jak zobaczylby ja adapter po stronie docelowej. */
+/** A copy exactly as the destination-side adapter would report it. */
 function copyOf(src, { side = 'ms', title = cfg.busyTitle, start, end } = {}) {
   const s = start ?? src.start;
   const e = end ?? src.end;
@@ -171,10 +171,59 @@ test('a direction only looks at its own copies', () => {
   assert.equal(plan.deletes.length, 0);
 });
 
+test('two copies sharing a source key leave exactly one behind', () => {
+  // How this happens in practice: two containers pointed at the same mailbox
+  // create the copy in the same second, each blind to the other.
+  const src = event();
+  const [a, b] = [copyOf(src), copyOf(src)];
+
+  const plan = planDirection({ srcEvents: [src], dstEvents: [a, b], srcSide: 'google', cfg });
+
+  assert.equal(plan.creates.length, 0);
+  assert.equal(plan.deletes.length, 1, 'the shadowed copy is invisible to the planner and would survive forever');
+  assert.ok([a.id, b.id].includes(plan.deletes[0].id));
+});
+
+test('racing passes agree on which duplicate survives', () => {
+  const src = event();
+  const [a, b] = [copyOf(src), copyOf(src)];
+
+  // Two containers may well receive the same two copies in opposite order.
+  const one = planDirection({ srcEvents: [src], dstEvents: [a, b], srcSide: 'google', cfg });
+  const two = planDirection({ srcEvents: [src], dstEvents: [b, a], srcSide: 'google', cfg });
+
+  assert.equal(
+    one.deletes[0].id,
+    two.deletes[0].id,
+    'otherwise each pass deletes the copy the other kept and both disappear',
+  );
+});
+
+test('three copies of one source collapse to one', () => {
+  const src = event();
+  const copies = [copyOf(src), copyOf(src), copyOf(src)];
+
+  const plan = planDirection({ srcEvents: [src], dstEvents: copies, srcSide: 'google', cfg });
+
+  assert.equal(plan.deletes.length, 2);
+});
+
+test('the surviving duplicate is patched, not the one being deleted', () => {
+  const src = event();
+  const [a, b] = [copyOf(src), copyOf(src)];
+  const moved = { ...src, end: '2026-08-03T11:00:00.000Z' };
+
+  const plan = planDirection({ srcEvents: [moved], dstEvents: [a, b], srcSide: 'google', cfg });
+
+  assert.equal(plan.updates.length, 1);
+  assert.equal(plan.deletes.length, 1);
+  assert.notEqual(plan.updates[0].id, plan.deletes[0].id);
+});
+
 test('the guard stops mass deletion', () => {
   const many = { creates: [], updates: [], deletes: Array.from({ length: 30 }, () => ({})) };
   assert.match(guardDeletes(many, { srcEventCount: 50, maxDeletes: 25 }), /exceeds the limit/);
-  assert.equal(guardDeletes(many, { srcEventCount: 50, maxDeletes: 0 }), null, '0 = bez limitu');
+  assert.equal(guardDeletes(many, { srcEventCount: 50, maxDeletes: 0 }), null, '0 = no limit');
 
   const few = { creates: [], updates: [], deletes: [{}] };
   assert.equal(guardDeletes(few, { srcEventCount: 50, maxDeletes: 25 }), null);

@@ -57,7 +57,7 @@ test('Google: event normalization', async () => {
         },
         {
           id: 'e5',
-          summary: 'Kopia',
+          summary: 'Copy',
           description: `nota\n\n${marker}`,
           start: { dateTime: '2026-08-05T09:00:00Z' },
           end: { dateTime: '2026-08-05T10:00:00Z' },
@@ -198,7 +198,7 @@ test('Graph: event normalization', async () => {
         },
         {
           id: 'm4',
-          subject: 'Kopia',
+          subject: 'Copy',
           body: { contentType: 'html', content: `<html><body><p>${marker}</p></body></html>` },
           start: { dateTime: '2026-08-05T09:00:00.0000000' },
           end: { dateTime: '2026-08-05T10:00:00.0000000' },

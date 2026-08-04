@@ -11,7 +11,7 @@ test('the marker round-trips', () => {
 
 test('the marker is picked out of surrounding text and out of HTML', () => {
   const marker = makeMarker('g0123456789abcdef', 'aabbccddee');
-  assert.equal(readMarker(`Kopia z Microsoft 365\n\n${marker}`).key, 'g0123456789abcdef');
+  assert.equal(readMarker(`Copy from Microsoft 365\n\n${marker}`).key, 'g0123456789abcdef');
   // Graph can return the body as HTML even when it was written as text.
   assert.equal(readMarker(`<html><body><p>${marker}</p></body></html>`).hash, 'aabbccddee');
 });

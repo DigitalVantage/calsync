@@ -13,6 +13,12 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- Two copies carrying the same source key are no longer invisible to the
+  planner. Keyed by marker alone, the second one shadowed the first in the
+  lookup map, and a shadowed copy was never considered for deletion — it
+  survived every subsequent pass forever. This happens when two passes race,
+  realistically two containers pointed at the same mailbox. One copy is kept,
+  chosen by id so that racing passes agree instead of each deleting the other's.
 - An unwritable `HEARTBEAT_FILE` is now reported at `warn` level, once per run,
   naming the consequence: the container healthcheck has nothing to read and will
   report the container as unhealthy. It used to be logged at `debug`, so with
