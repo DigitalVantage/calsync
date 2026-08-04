@@ -26,3 +26,5 @@ wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
 - Tryb `--dry-run`, tryb ciągły z obsługą `SIGTERM`/`SIGINT`, heartbeat ostatniego
   przebiegu i healthcheck kontenera.
 - Kod wyjścia `2`, gdy przebieg się udał, ale bezpiecznik wstrzymał kasowanie.
+- Bootstrap OAuth: `auth:google` (pętla loopback z parametrem `state`)
+  i `auth:ms` (device code flow).
