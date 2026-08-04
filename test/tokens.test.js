@@ -44,18 +44,18 @@ const provider = (http, over = {}) =>
     ...over,
   });
 
-test('access token jest cache-owany miedzy przebiegami', async () => {
+test('the access token is cached between passes', async () => {
   const http = fakeHttp([{ access_token: 'A', expires_in: 3600 }]);
   let clock = 0;
   const getToken = provider(http, { now: () => clock });
 
   assert.equal(await getToken(), 'A');
-  clock += 5 * 60_000; // kolejny przebieg petli
+  clock += 5 * 60_000; // the next iteration of the loop
   assert.equal(await getToken(), 'A');
-  assert.equal(http.calls.length, 1, 'petla co 5 minut nie moze bic w endpoint tokenow co przebieg');
+  assert.equal(http.calls.length, 1, 'a 5-minute loop must not hit the token endpoint every pass');
 });
 
-test('token jest odswiezany przed samym wygasnieciem', async () => {
+test('the token is refreshed just before it expires', async () => {
   const http = fakeHttp([
     { access_token: 'A', expires_in: 3600 },
     { access_token: 'B', expires_in: 3600 },
@@ -68,7 +68,7 @@ test('token jest odswiezany przed samym wygasnieciem', async () => {
   assert.equal(await getToken(), 'B');
 });
 
-test('zrotowany refresh token trafia do magazynu i jest uzywany dalej', async () => {
+test('a rotated refresh token goes into the store and is used from then on', async () => {
   const store = memoryStore();
   const http = fakeHttp([
     { access_token: 'A', expires_in: 3600, refresh_token: 'rotated-1' },
@@ -85,14 +85,14 @@ test('zrotowany refresh token trafia do magazynu i jest uzywany dalej', async ()
   assert.equal(store.data['test.refresh_token'], 'rotated-2');
 });
 
-test('start korzysta z tokenu z magazynu, nie z konfiguracji', async () => {
+test('startup uses the stored token, not the configured one', async () => {
   const store = memoryStore({ 'test.refresh_token': 'stored-token' });
   const http = fakeHttp([{ access_token: 'A', expires_in: 3600 }]);
   await provider(http, { store })();
   assert.equal(http.calls[0].refresh_token, 'stored-token');
 });
 
-test('odrzucony token z magazynu cofa nas do tokenu z konfiguracji', async () => {
+test('a rejected stored token falls back to the configured one', async () => {
   const store = memoryStore({ 'test.refresh_token': 'stale-token' });
   const http = fakeHttp([
     new HttpError(400, 'POST', 'https://oauth.example.com/token', { error: 'invalid_grant' }),
@@ -103,11 +103,11 @@ test('odrzucony token z magazynu cofa nas do tokenu z konfiguracji', async () =>
   assert.equal(http.calls[1].refresh_token, 'env-token');
 });
 
-test('invalid_grant na tokenie z konfiguracji daje komunikat mowiacy co zrobic', async () => {
+test('invalid_grant on the configured token yields an actionable message', async () => {
   const http = fakeHttp([new HttpError(400, 'POST', 'https://oauth.example.com/token', { error: 'invalid_grant' })]);
   await assert.rejects(() => provider(http)(), /OAuth bootstrap/);
 });
 
-test('odpowiedz bez access_token nie przechodzi po cichu', async () => {
+test('a response with no access_token does not pass silently', async () => {
   await assert.rejects(() => provider(fakeHttp([{ token_type: 'Bearer' }]))(), /no access_token/);
 });

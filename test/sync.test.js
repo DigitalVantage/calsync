@@ -56,7 +56,7 @@ function fakeCalendar(events = []) {
 
 const silent = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} };
 
-test('isEligible odsiewa to, co nie blokuje terminu', () => {
+test('isEligible filters out whatever does not block a slot', () => {
   assert.equal(isEligible(event(), cfg), true);
   assert.equal(isEligible(event({ marker: { key: 'g1', hash: 'a' } }), cfg), false);
   assert.equal(isEligible(event({ declined: true }), cfg), false);
@@ -65,7 +65,7 @@ test('isEligible odsiewa to, co nie blokuje terminu', () => {
   assert.equal(isEligible(event({ allDay: true }), { ...cfg, skipAllDay: false }), true);
 });
 
-test('nowe zdarzenie tworzy kopie z tytulem zastepczym', () => {
+test('a new event creates a copy with the placeholder title', () => {
   const src = event();
   const plan = planDirection({ srcEvents: [src], dstEvents: [], srcSide: 'google', cfg });
 
@@ -77,7 +77,7 @@ test('nowe zdarzenie tworzy kopie z tytulem zastepczym', () => {
   assert.match(plan.creates[0].marker, /^\[dvsync1:g[0-9a-f]{16}:[0-9a-f]{10}\]$/);
 });
 
-test('COPY_TITLES=true przenosi oryginalny tytul', () => {
+test('COPY_TITLES=true carries the original title over', () => {
   const plan = planDirection({
     srcEvents: [event({ title: 'Rozmowa kwalifikacyjna' })],
     dstEvents: [],
@@ -87,7 +87,7 @@ test('COPY_TITLES=true przenosi oryginalny tytul', () => {
   assert.equal(plan.creates[0].event.title, 'Rozmowa kwalifikacyjna');
 });
 
-test('drugi przebieg bez zmian nic nie robi', () => {
+test('a second pass with no changes does nothing', () => {
   const src = event();
   const plan = planDirection({
     srcEvents: [src],
@@ -102,15 +102,15 @@ test('drugi przebieg bez zmian nic nie robi', () => {
   );
 });
 
-test('kopia nigdy nie wraca do zrodla - brak petli', () => {
-  // Kopia lezaca po stronie MS jest zrodlem w kierunku O->G.
+test('a copy never travels back to the source - no loop', () => {
+  // A copy sitting on the MS side is a source in the O->G direction.
   const src = event();
   const copy = copyOf(src);
   const plan = planDirection({ srcEvents: [copy], dstEvents: [src], srcSide: 'ms', cfg });
   assert.deepEqual([plan.creates.length, plan.updates.length, plan.deletes.length], [0, 0, 0]);
 });
 
-test('zmiana konca zdarzenia laduje kopie zamiast tworzyc nowa', () => {
+test('changing the end time patches the copy instead of creating a new one', () => {
   const src = event();
   const stale = copyOf(src, { end: '2026-08-03T11:00:00.000Z' });
   const plan = planDirection({ srcEvents: [src], dstEvents: [stale], srcSide: 'google', cfg });
@@ -122,7 +122,7 @@ test('zmiana konca zdarzenia laduje kopie zamiast tworzyc nowa', () => {
   assert.equal(plan.deletes.length, 0);
 });
 
-test('przesuniecie zdarzenia kasuje stara kopie i tworzy nowa', () => {
+test('moving an event deletes the old copy and creates a new one', () => {
   const before = event();
   const after = { ...before, start: '2026-08-04T09:00:00.000Z', end: '2026-08-04T10:00:00.000Z' };
   const plan = planDirection({
@@ -136,13 +136,13 @@ test('przesuniecie zdarzenia kasuje stara kopie i tworzy nowa', () => {
   assert.equal(plan.deletes.length, 1);
 });
 
-test('znikniecie zrodla osierocone kopie kasuje', () => {
+test('a vanished source gets its orphaned copies deleted', () => {
   const src = event();
   const plan = planDirection({ srcEvents: [], dstEvents: [copyOf(src)], srcSide: 'google', cfg });
   assert.equal(plan.deletes.length, 1);
 });
 
-test('spotkanie widoczne natywnie po obu stronach nie jest duplikowane', () => {
+test('a meeting visible natively on both sides is not duplicated', () => {
   const src = event({ uid: 'wspolny@example.com' });
   const nativeTwin = event({ side: 'ms', uid: 'wspolny@example.com', title: 'To samo spotkanie' });
   const plan = planDirection({ srcEvents: [src], dstEvents: [nativeTwin], srcSide: 'google', cfg });
@@ -151,7 +151,7 @@ test('spotkanie widoczne natywnie po obu stronach nie jest duplikowane', () => {
   assert.equal(plan.skipped, 1);
 });
 
-test('kopia staje sie zbedna, gdy spotkanie pojawi sie natywnie po drugiej stronie', () => {
+test('a copy becomes redundant once the meeting shows up natively on the other side', () => {
   const src = event({ uid: 'wspolny@example.com' });
   const nativeTwin = event({ side: 'ms', uid: 'wspolny@example.com' });
   const plan = planDirection({
@@ -161,17 +161,17 @@ test('kopia staje sie zbedna, gdy spotkanie pojawi sie natywnie po drugiej stron
     cfg,
   });
   assert.equal(plan.creates.length, 0);
-  assert.equal(plan.deletes.length, 1, 'nadmiarowa kopia musi zniknac, inaczej zostaje na zawsze');
+  assert.equal(plan.deletes.length, 1, 'the redundant copy must go, otherwise it stays forever');
 });
 
-test('kierunek patrzy tylko na wlasne kopie', () => {
-  // Na kalendarzu docelowym leza rowniez kopie przeciwnego kierunku (prefiks 'm').
+test('a direction only looks at its own copies', () => {
+  // The destination calendar also holds copies of the opposite direction (prefix 'm').
   const foreign = { ...event({ side: 'ms' }), marker: { key: 'm0123456789abcdef', hash: 'aabbccddee' } };
   const plan = planDirection({ srcEvents: [], dstEvents: [foreign], srcSide: 'google', cfg });
   assert.equal(plan.deletes.length, 0);
 });
 
-test('bezpiecznik zatrzymuje masowe kasowanie', () => {
+test('the guard stops mass deletion', () => {
   const many = { creates: [], updates: [], deletes: Array.from({ length: 30 }, () => ({})) };
   assert.match(guardDeletes(many, { srcEventCount: 50, maxDeletes: 25 }), /exceeds the limit/);
   assert.equal(guardDeletes(many, { srcEventCount: 50, maxDeletes: 0 }), null, '0 = bez limitu');
@@ -181,11 +181,11 @@ test('bezpiecznik zatrzymuje masowe kasowanie', () => {
   assert.match(
     guardDeletes(few, { srcEventCount: 0, maxDeletes: 25 }),
     /0 events/,
-    'puste zrodlo to zwykle blad konfiguracji, nie pusty kalendarz',
+    'an empty source is usually a configuration error, not an empty calendar',
   );
 });
 
-test('wstrzymane kasowanie nie blokuje tworzenia kopii', async () => {
+test('held-back deletions do not block copy creation', async () => {
   const src = event();
   const orphans = Array.from({ length: 30 }, () => copyOf(event()));
   const dest = fakeCalendar();
@@ -206,7 +206,7 @@ test('wstrzymane kasowanie nie blokuje tworzenia kopii', async () => {
   assert.equal(dest.calls.remove.length, 0);
 });
 
-test('dry-run planuje, ale nie dotyka kalendarza', async () => {
+test('dry run plans but never touches the calendar', async () => {
   const dest = fakeCalendar();
   const stats = await syncDirection({
     label: '[G->O]',
@@ -222,7 +222,7 @@ test('dry-run planuje, ale nie dotyka kalendarza', async () => {
   assert.deepEqual([dest.calls.create.length, dest.calls.patch.length, dest.calls.remove.length], [0, 0, 0]);
 });
 
-test('runOnce synchronizuje w obie strony', async () => {
+test('runOnce syncs in both directions', async () => {
   const gEvent = event({ side: 'google' });
   const mEvent = event({ side: 'ms' });
   const google = fakeCalendar([gEvent]);
@@ -232,12 +232,12 @@ test('runOnce synchronizuje w obie strony', async () => {
 
   assert.equal(result.g2o.created, 1);
   assert.equal(result.o2g.created, 1);
-  assert.equal(graph.calls.create.length, 1, 'kopia zdarzenia Google trafia do M365');
-  assert.equal(google.calls.create.length, 1, 'kopia zdarzenia M365 trafia do Google');
+  assert.equal(graph.calls.create.length, 1, 'a copy of the Google event lands in M365');
+  assert.equal(google.calls.create.length, 1, 'a copy of the M365 event lands in Google');
   assert.deepEqual(result.blocked, []);
 });
 
-test('DIRECTIONS ogranicza przebieg do jednego kierunku', async () => {
+test('DIRECTIONS narrows the pass to a single direction', async () => {
   const google = fakeCalendar([event({ side: 'google' })]);
   const graph = fakeCalendar([event({ side: 'ms' })]);
 
@@ -248,7 +248,7 @@ test('DIRECTIONS ogranicza przebieg do jednego kierunku', async () => {
   assert.equal(google.calls.create.length, 0);
 });
 
-test('runOnce liczy okno wzgledem podanego czasu', async () => {
+test('runOnce computes the window relative to the supplied clock', async () => {
   const seen = [];
   const cal = { name: 'x', list: async (from, to) => (seen.push([from, to]), []) };
   const now = new Date('2026-08-03T12:00:00.000Z');

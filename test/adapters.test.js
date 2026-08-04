@@ -23,7 +23,7 @@ const WINDOW = [new Date('2026-08-01T00:00:00Z'), new Date('2026-08-31T00:00:00Z
 
 // ------------------------------------------------------------------- Google
 
-test('Google: normalizacja zdarzen', async () => {
+test('Google: event normalization', async () => {
   const marker = makeMarker('m0123456789abcdef', 'aabbccddee');
   const http = fakeHttp([
     {
@@ -79,7 +79,7 @@ test('Google: normalizacja zdarzen', async () => {
     },
     'czasy z offsetem sa sprowadzane do UTC',
   );
-  assert.equal(events[1].busy, false, 'transparency=transparent to termin wolny');
+  assert.equal(events[1].busy, false, 'transparency=transparent means a free slot');
   assert.deepEqual(
     { allDay: events[2].allDay, start: events[2].start, end: events[2].end },
     { allDay: true, start: '2026-08-10', end: '2026-08-15' },
@@ -88,7 +88,7 @@ test('Google: normalizacja zdarzen', async () => {
   assert.deepEqual(events[4].marker, { key: 'm0123456789abcdef', hash: 'aabbccddee' });
 });
 
-test('Google: adnotacje kalendarza i odwolane zdarzenia nie sa zdarzeniami', async () => {
+test('Google: calendar annotations and cancelled events are not events', async () => {
   const base = {
     start: { dateTime: '2026-08-03T09:00:00Z' },
     end: { dateTime: '2026-08-03T10:00:00Z' },
@@ -110,7 +110,7 @@ test('Google: adnotacje kalendarza i odwolane zdarzenia nie sa zdarzeniami', asy
   assert.deepEqual(ids, ['d', 'e', 'f']);
 });
 
-test('Google: paginacja przechodzi przez wszystkie strony', async () => {
+test('Google: pagination walks every page', async () => {
   const ev = (id) => ({
     id,
     start: { dateTime: '2026-08-03T09:00:00Z' },
@@ -128,13 +128,13 @@ test('Google: paginacja przechodzi przez wszystkie strony', async () => {
   assert.equal(http.calls[1].url.searchParams.get('pageToken'), 'p2');
 });
 
-test('Google: kalendarz inny niz primary trafia do sciezki zakodowany', async () => {
+test('Google: a non-primary calendar is URL-encoded into the path', async () => {
   const http = fakeHttp([{ items: [] }]);
   await createGoogleCalendar({ http, getToken, calendarId: 'praca@example.com' }).list(...WINDOW);
   assert.match(http.calls[0].url.pathname, /calendars\/praca%40example\.com\/events$/);
 });
 
-test('Google: tworzone kopie sa prywatne, bez przypomnien i ze znacznikiem', async () => {
+test('Google: created copies are private, reminder-free and carry the marker', async () => {
   const http = fakeHttp([{}]);
   const marker = makeMarker('m0123456789abcdef', 'aabbccddee');
   await createGoogleCalendar({ http, getToken }).create(
@@ -146,12 +146,12 @@ test('Google: tworzone kopie sa prywatne, bez przypomnien i ze znacznikiem', asy
   assert.equal(body.summary, 'Zajete');
   assert.ok(body.description.includes(marker));
   assert.deepEqual(body.start, { dateTime: '2026-08-03T09:00:00.000Z', timeZone: 'UTC' });
-  assert.equal(body.transparency, 'opaque', 'kopia ma blokowac termin');
+  assert.equal(body.transparency, 'opaque', 'the copy must block the slot');
   assert.equal(body.visibility, 'private');
-  assert.deepEqual(body.reminders, { useDefault: false, overrides: [] }, 'kopia nie moze dzwonic');
+  assert.deepEqual(body.reminders, { useDefault: false, overrides: [] }, 'the copy must not ring');
 });
 
-test('Google: zdarzenie calodniowe uzywa pol date, nie dateTime', async () => {
+test('Google: an all-day event uses date fields, not dateTime', async () => {
   const http = fakeHttp([{}]);
   await createGoogleCalendar({ http, getToken }).create(
     { title: 'Zajete', start: '2026-08-10', end: '2026-08-15', allDay: true },
@@ -161,7 +161,7 @@ test('Google: zdarzenie calodniowe uzywa pol date, nie dateTime', async () => {
   assert.deepEqual(http.calls[0].opts.body.end, { date: '2026-08-15' });
 });
 
-test('Google: kasowanie toleruje zdarzenie, ktorego juz nie ma', async () => {
+test('Google: deleting tolerates an event that is already gone', async () => {
   const http = fakeHttp([null]);
   await createGoogleCalendar({ http, getToken }).remove('e1');
   assert.equal(http.calls[0].opts.method, 'DELETE');
@@ -170,7 +170,7 @@ test('Google: kasowanie toleruje zdarzenie, ktorego juz nie ma', async () => {
 
 // -------------------------------------------------------------------- Graph
 
-test('Graph: normalizacja zdarzen', async () => {
+test('Graph: event normalization', async () => {
   const marker = makeMarker('g0123456789abcdef', 'aabbccddee');
   const http = fakeHttp([
     {
@@ -217,7 +217,7 @@ test('Graph: normalizacja zdarzen', async () => {
   const events = await createGraphCalendar({ http, getToken }).list(...WINDOW);
 
   assert.deepEqual(events.map((e) => e.id), ['m1', 'm2', 'm3', 'm4'], 'odwolane odpadaja');
-  assert.equal(events[0].start, '2026-08-03T09:00:00.000Z', 'czas bez sufiksu Z to UTC z naglowka Prefer');
+  assert.equal(events[0].start, '2026-08-03T09:00:00.000Z', 'a time with no Z suffix is UTC from the Prefer header');
   assert.equal(events[0].uid, 'uid-1');
   assert.equal(events[1].busy, false);
   assert.equal(events[2].declined, true);
@@ -225,8 +225,8 @@ test('Graph: normalizacja zdarzen', async () => {
   assert.equal(http.calls[0].opts.headers.Prefer, 'outlook.timezone="UTC"');
 });
 
-test('Graph: calodniowe w strefie innej niz UTC daje poprawna date', async () => {
-  // Warszawa latem: polnoc lokalna to 22:00 dnia poprzedniego w UTC.
+test('Graph: an all-day event in a non-UTC zone yields the correct date', async () => {
+  // Warsaw in summer: local midnight is 22:00 the previous day in UTC.
   const http = fakeHttp([
     {
       value: [
@@ -248,7 +248,7 @@ test('Graph: calodniowe w strefie innej niz UTC daje poprawna date', async () =>
   );
 });
 
-test('Graph: paginacja idzie za @odata.nextLink', async () => {
+test('Graph: pagination follows @odata.nextLink', async () => {
   const ev = (id) => ({
     id,
     start: { dateTime: '2026-08-03T09:00:00.0000000' },
@@ -265,7 +265,7 @@ test('Graph: paginacja idzie za @odata.nextLink', async () => {
   assert.equal(http.calls[1].url.searchParams.get('$skip'), '250');
 });
 
-test('Graph: tworzona kopia jest zajetoscia bez przypomnien', async () => {
+test('Graph: a created copy is busy with no reminders', async () => {
   const http = fakeHttp([{}]);
   const marker = makeMarker('g0123456789abcdef', 'aabbccddee');
   await createGraphCalendar({ http, getToken }).create(
@@ -282,7 +282,7 @@ test('Graph: tworzona kopia jest zajetoscia bez przypomnien', async () => {
   assert.equal(body.sensitivity, 'private');
 });
 
-test('Graph: kopia calodniowa to isAllDay z polnoca UTC', async () => {
+test('Graph: an all-day copy is isAllDay at UTC midnight', async () => {
   const http = fakeHttp([{}]);
   await createGraphCalendar({ http, getToken }).create(
     { title: 'Zajete', start: '2026-08-10', end: '2026-08-15', allDay: true },

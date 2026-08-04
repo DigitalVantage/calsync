@@ -14,7 +14,7 @@ function response(status, body = '', headers = {}) {
   };
 }
 
-/** Klient z zapisem odczekanych pauz i bez losowosci w backoffie. */
+/** A client that records the waits it slept, with no randomness in the backoff. */
 function clientOver(responses, { retries = 4 } = {}) {
   const calls = [];
   const waits = [];
@@ -33,7 +33,7 @@ function clientOver(responses, { retries = 4 } = {}) {
   return { http, calls, waits };
 }
 
-test('429 jest ponawiane, a Retry-After respektowany', async () => {
+test('429 is retried and Retry-After is honored', async () => {
   const { http, calls, waits } = clientOver([
     response(429, 'slow down', { 'Retry-After': '2' }),
     response(200, '{"ok":true}'),
@@ -41,31 +41,31 @@ test('429 jest ponawiane, a Retry-After respektowany', async () => {
 
   assert.deepEqual(await http.json('https://api.example.com/v1/events'), { ok: true });
   assert.equal(calls.length, 2);
-  assert.deepEqual(waits, [2000], 'czekamy tyle, ile kaze serwer, nie tyle co backoff');
+  assert.deepEqual(waits, [2000], 'we wait as long as the server says, not as long as the backoff would');
 });
 
-test('403 z limitem Google jest ponawiane, zwykle 403 nie', async () => {
+test('a Google rate-limit 403 is retried, a plain 403 is not', async () => {
   const throttled = clientOver([
     response(403, '{"error":{"errors":[{"reason":"rateLimitExceeded"}]}}'),
     response(200, '{"ok":true}'),
   ]);
   assert.deepEqual(await throttled.http.json('https://api.example.com/v1/events'), { ok: true });
 
-  const forbidden = clientOver([response(403, '{"error":{"message":"brak dostepu"}}')]);
+  const forbidden = clientOver([response(403, '{"error":{"message":"forbidden"}}')]);
   await assert.rejects(() => forbidden.http.json('https://api.example.com/v1/events'), (e) => {
     assert.equal(e.status, 403);
     return true;
   });
-  assert.equal(forbidden.calls.length, 1, 'brak uprawnien nie naprawi sie przez ponowienie');
+  assert.equal(forbidden.calls.length, 1, 'missing permissions will not fix themselves on retry');
 });
 
-test('backoff rosnie wykladniczo, gdy serwer nie podaje Retry-After', async () => {
+test('backoff grows exponentially when the server sends no Retry-After', async () => {
   const { http, waits } = clientOver([response(503), response(503), response(200, '{}')]);
   await http.json('https://api.example.com/v1/events');
   assert.deepEqual(waits, [500, 1000]);
 });
 
-test('wyczerpanie prob konczy sie bledem z kodem statusu', async () => {
+test('exhausting the retries throws with the status code', async () => {
   const { http, calls } = clientOver([response(503), response(503), response(503)], { retries: 2 });
   await assert.rejects(() => http.json('https://api.example.com/v1/events'), (e) => {
     assert.ok(e instanceof HttpError);
@@ -75,13 +75,13 @@ test('wyczerpanie prob konczy sie bledem z kodem statusu', async () => {
   assert.equal(calls.length, 3, 'pierwsza proba plus dwa ponowienia');
 });
 
-test('blad sieci jest ponawiany', async () => {
+test('a network error is retried', async () => {
   const { http, calls } = clientOver([new Error('ECONNRESET'), response(200, '{"ok":true}')]);
   assert.deepEqual(await http.json('https://api.example.com/v1/events'), { ok: true });
   assert.equal(calls.length, 2);
 });
 
-test('blad HTTP niesie sparsowana tresc do dalszej analizy', async () => {
+test('an HTTP error carries the parsed body for analysis', async () => {
   const { http } = clientOver([response(400, '{"error":"invalid_grant"}')]);
   await assert.rejects(() => http.form('https://oauth.example.com/token', { a: 1 }), (e) => {
     assert.deepEqual(e.body, { error: 'invalid_grant' });
@@ -90,7 +90,7 @@ test('blad HTTP niesie sparsowana tresc do dalszej analizy', async () => {
   });
 });
 
-test('komunikat bledu nie wlecze za soba query stringa', async () => {
+test('the error message does not drag the query string along', async () => {
   const { http } = clientOver([response(400, 'nope')]);
   await assert.rejects(
     () => http.json('https://api.example.com/v1/events?timeMin=2026-08-03&pageToken=dlugi-token'),
@@ -102,7 +102,7 @@ test('komunikat bledu nie wlecze za soba query stringa', async () => {
   );
 });
 
-test('204 i statusy tolerowane zwracaja null zamiast rzucac', async () => {
+test('204 and tolerated statuses return null instead of throwing', async () => {
   const empty = clientOver([response(204)]);
   assert.equal(await empty.http.json('https://api.example.com/v1/events/1', { method: 'DELETE' }), null);
 
@@ -110,11 +110,11 @@ test('204 i statusy tolerowane zwracaja null zamiast rzucac', async () => {
   assert.equal(
     await gone.http.json('https://api.example.com/v1/events/1', { method: 'DELETE', tolerate: [404, 410] }),
     null,
-    'kasowanie czegos, czego juz nie ma, to sukces',
+    'deleting something already gone counts as success',
   );
 });
 
-test('json ustawia naglowki, form koduje parametry', async () => {
+test('json sets the headers, form encodes the parameters', async () => {
   const j = clientOver([response(200, '{}')]);
   await j.http.json('https://api.example.com/v1/events', {
     token: 'abc',

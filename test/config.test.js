@@ -11,19 +11,19 @@ const minimal = {
   MS_REFRESH_TOKEN: 'mtoken',
 };
 
-test('domyslne wartosci sa bezpieczne', () => {
+test('defaults are safe', () => {
   const cfg = loadConfig(minimal);
   assert.equal(cfg.google.calendarId, 'primary');
   assert.equal(cfg.ms.tenant, 'common');
-  assert.equal(cfg.copyTitles, false, 'tytuly domyslnie nie wyciekaja na druga strone');
+  assert.equal(cfg.copyTitles, false, 'titles do not leak to the other side by default');
   assert.equal(cfg.skipAllDay, true);
   assert.equal(cfg.directions, 'both');
   assert.equal(cfg.dryRun, false);
-  assert.equal(cfg.intervalMin, 0, 'domyslnie jeden przebieg - petla tylko na zadanie');
+  assert.equal(cfg.intervalMin, 0, 'a single pass by default - the loop only on request');
   assert.equal(cfg.maxDeletesPerRun, 25);
 });
 
-test('brakujace zmienne zglaszane sa naraz', () => {
+test('missing variables are reported all at once', () => {
   assert.throws(
     () => loadConfig({ GOOGLE_CLIENT_ID: 'gid' }),
     (e) => {
@@ -37,26 +37,26 @@ test('brakujace zmienne zglaszane sa naraz', () => {
   );
 });
 
-test('--dry-run z argv wlacza tryb probny', () => {
+test('--dry-run in argv enables dry run mode', () => {
   assert.equal(loadConfig(minimal, ['--dry-run']).dryRun, true);
 });
 
-test('smieciowa wartosc boolowska konczy sie bledem, nie cicha zmiana zachowania', () => {
-  // Klasyczna pulapka: `docker run --env-file` bierze komentarz na koncu
-  // linii jako czesc wartosci.
+test('a junk boolean value fails loudly instead of silently changing behavior', () => {
+  // The classic trap: `docker run --env-file` takes a trailing comment
+  // as part of the value.
   assert.throws(
     () => loadConfig({ ...minimal, COPY_TITLES: 'false        # komentarz' }),
     /COPY_TITLES/,
   );
 });
 
-test('zly kierunek i zle okno sa odrzucane', () => {
+test('a bad direction and a bad window are rejected', () => {
   assert.throws(() => loadConfig({ ...minimal, DIRECTIONS: 'g2g' }), /DIRECTIONS/);
   assert.throws(() => loadConfig({ ...minimal, WINDOW_FUTURE_DAYS: '0' }), /WINDOW_FUTURE_DAYS/);
   assert.throws(() => loadConfig({ ...minimal, WINDOW_PAST_DAYS: 'siedem' }), /WINDOW_PAST_DAYS/);
 });
 
-test('pusty TOKEN_STORE wylacza zapis stanu', () => {
+test('an empty TOKEN_STORE disables state persistence', () => {
   assert.equal(loadConfig({ ...minimal, TOKEN_STORE: '' }).tokenStorePath, '');
   assert.equal(loadConfig(minimal).tokenStorePath, 'data/tokens.json');
 });
