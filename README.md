@@ -54,6 +54,10 @@ bin/
    and secret go into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 4. `npm run auth:google` → open the link → paste `GOOGLE_REFRESH_TOKEN` into `.env`
 
+The bootstrap receives Google's redirect on `http://localhost:8642`. If that port
+is taken, set `AUTH_PORT` — a Desktop app client accepts any loopback port, so
+nothing needs registering on Google's side.
+
 > **Pick Internal if you possibly can.** An `External` app left in *Testing*
 > status gets refresh tokens that expire **after 7 days** — the sync will break
 > every week with `invalid_grant`. Internal is only available to Workspace
