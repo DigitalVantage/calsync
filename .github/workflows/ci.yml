@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A branch that gets pushed twice in a row does not need the first run finished.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20 is the floor declared in package.json engines, 24 is what the
+        # Docker image runs, 22 is the LTS in between. Nothing is installed:
+        # the whole point of the project is that there is nothing to install.
+        node: ['20', '22', '24']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Tests
+        run: node --test
+
+  dependencies:
+    name: Zero dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # "Zero dependencies" is a design constraint in CONTRIBUTING.md, and up to
+      # now it was enforced by nobody. A PR that adds a package should have to
+      # argue the case in review rather than slip through unnoticed.
+      - name: Refuse dependencies
+        run: |
+          node --input-type=module -e "
+          import { readFileSync } from 'node:fs';
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+          const found = [
+            ...Object.keys(pkg.dependencies ?? {}),
+            ...Object.keys(pkg.devDependencies ?? {}),
+          ];
+          if (found.length) {
+            console.error(\`calsync ships zero dependencies, found: \${found.join(', ')} - see CONTRIBUTING.md\`);
+            process.exit(1);
+          }
+          "
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The image is the only supported deployment, so a Dockerfile that stopped
+      # building should fail here rather than during a deployment.
+      - name: Build
+        run: docker build -t calsync:ci .
+
+      # A smoke test that does not need credentials: with no configuration the
+      # entrypoint must fail on validation, not on a stack trace.
+      - name: The entrypoint reports missing configuration
+        run: |
+          set +e
+          output=$(docker run --rm calsync:ci 2>&1)
+          status=$?
+          echo "$output"
+          test $status -eq 1 || { echo "expected exit code 1, got $status"; exit 1; }
+          echo "$output" | grep -q 'GOOGLE_CLIENT_ID' || { echo "expected the missing variable to be named"; exit 1; }
