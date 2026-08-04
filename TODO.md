@@ -2,42 +2,19 @@
 
 The single source of truth for tasks in this project.
 
-## Setup (manual steps)
+## Deployment
 
-- [x] Google Cloud Console: project + Calendar API enabled
-- [ ] OAuth consent screen → **User Type: Internal** (External + Testing =
-      refresh token expires after 7 days) — not verified yet, check the console
-- [x] Credentials → OAuth client ID of type *Desktop app*
-- [x] `npm run auth:google` → `GOOGLE_REFRESH_TOKEN` into `.env`
-- [x] Entra ID: App registration, public client flows = Yes
-- [x] API permissions → Delegated `Calendars.ReadWrite` + `offline_access`
-      (may require tenant administrator consent)
-- [x] `npm run auth:ms` → `MS_REFRESH_TOKEN` into `.env`
-- [x] `WINDOW_FUTURE_DAYS=14 npm run dry` — review the plan on a narrow window
-- [x] `WINDOW_FUTURE_DAYS=14 npm start` — first real pass
-- [x] `npm start` on the full window
-- [x] Source calendar cleanup: duplicate events removed before the first pass
-- [ ] Coolify: deploy with `--env-file` and a volume on `/app/data`
-- [ ] After a week: check the logs for `invalid_grant` and `DELETIONS HELD BACK`
+- [ ] Verify the OAuth consent screen is **User Type: Internal**. It has never
+      been confirmed, and an `External` app in *Testing* gets refresh tokens that
+      expire after 7 days — the sync would then break weekly with `invalid_grant`
+- [ ] Coolify: deploy with `--env-file` and a volume on `/app/data`. Without the
+      volume the rotated Microsoft refresh token does not survive a restart
+- [ ] Due 2026-08-11 (one week after the first live pass): check the logs for
+      `invalid_grant` and `DELETIONS HELD BACK`
 
-## Before making the repository public
+## Publication
 
-- [x] README in English
-- [x] Source comments and runtime messages in English
-- [x] Tests in English
-- [x] CHANGELOG and `.env.example` in English
-- [x] `LICENSE` — MIT, without it nobody may legally use the code
-- [x] `package.json`: English description, license, author, repository
-      (`"private": true` stays — it only blocks `npm publish`, and this is an
-      application, not a library)
-- [x] Attribution — `Maintainer` section, `SECURITY.md`, MIT held by Digital
-      Vantage, repository moved to the `DigitalVantage` organization
-- [x] `BUSY_TITLE` stays `Zajete` — changing it would retitle every existing
-      copy on the next pass, and the README tagline is Polish anyway
-- [ ] Decide whether `TODO.md` belongs in a public repository at all
-- [x] `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`, matching
-      `nextjs-payload-starter`
-- [ ] Flip visibility to public when ready (`gh repo edit --visibility public`)
+- [ ] Flip visibility to public (`gh repo edit --visibility public`)
 
 ## Considered later
 
@@ -50,7 +27,9 @@ The single source of truth for tasks in this project.
 - [ ] Support for more than two calendars — the core operates on adapters, so
       nothing technically blocks it
 - [ ] Type checking via `tsconfig.json` with `allowJs` + `checkJs` and JSDoc
-      annotations — the adapter contract is documentation only today
+      annotations. The adapter contract and the normalized event shape are
+      documented in a comment at the top of `src/sync.js` and enforced by
+      nothing — that is exactly where types would pay for themselves
 
 ## Done
 
@@ -63,4 +42,12 @@ The single source of truth for tasks in this project.
 - [x] Continuous mode with signal handling, heartbeat, container healthcheck
 - [x] Docker image for Coolify (non-root, volume for tokens)
 - [x] Tests: core, adapters, HTTP, tokens, configuration, integration
-- [x] Tests: token store, logger, container healthcheck
+- [x] Tests: token store, logger, container healthcheck — 96 in total
+- [x] First end-to-end run: OAuth bootstrap on both providers, dry run on a
+      narrow window, live pass, and orphan cleanup verified against both APIs
+- [x] English pass across source comments, runtime messages, tests and docs
+- [x] `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
+- [x] Repository and package metadata under the `DigitalVantage` organization
+- [x] Decisions on record: `BUSY_TITLE` stays `Zajete`, because changing it
+      would retitle every existing copy on the next pass; `TODO.md` stays in the
+      open, because nothing in it is sensitive
