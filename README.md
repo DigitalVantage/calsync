@@ -1,182 +1,183 @@
 # calsync
 
-Dwukierunkowa synchronizacja Google Calendar ↔ Microsoft 365. Zero zależności
-produkcyjnych, zero bazy danych, zero webhooków.
+Two-way sync between Google Calendar and Microsoft 365. Zero production
+dependencies, zero database, zero webhooks.
 
-Cel jest jeden: **nie dać się umówić na dwa spotkania naraz**. Kopie po drugiej
-stronie to puste bloki zajętości — bez uczestników, bez linków, domyślnie bez
-tytułu.
+It has exactly one goal: **never get double-booked**. Copies on the other side
+are empty busy blocks — no attendees, no meeting links, no title by default.
 
-## Jak to działa
+## How it works
 
-Każda kopia ma w opisie znacznik `[dvsync1:<klucz-źródła>:<hash-treści>]`. Z niego
-odtwarzany jest cały stan przy każdym uruchomieniu — nie ma pliku stanu ani bazy.
-Możesz skasować kontener, przenieść go na inny host, uruchomić od zera; nic się
-nie zduplikuje.
+Every copy carries a marker in its description: `[dvsync1:<source-key>:<content-hash>]`.
+The entire state is rebuilt from those markers on every run — there is no state
+file and no database. Delete the container, move it to another host, start from
+scratch; nothing gets duplicated.
 
-Znacznik rozwiązuje też problem pętli: zdarzenie ze znacznikiem nigdy nie jest
-kopiowane z powrotem.
+The marker also solves the feedback loop: an event carrying a marker is never
+copied back.
 
-Serie cykliczne nie są mapowane 1:1 — Google zwraca je z `singleEvents=true`,
-Graph przez `calendarView`, więc obie strony dają gotowe instancje. Zero logiki
-RRULE. Klucz źródła zawiera datę początku właśnie dlatego, że cała seria dzieli
-jeden `iCalUID`.
+Recurring series are not mapped one-to-one. Google expands them via
+`singleEvents=true` and Graph via `calendarView`, so both sides hand back ready
+instances. No RRULE logic anywhere. The source key includes the start date
+precisely because every instance of a series shares one `iCalUID`.
 
 ```
 src/
-  config.js   walidacja środowiska (czysta funkcja)
-  app.js      okablowanie: tokeny → adaptery
-  http.js     jedno miejsce, które wie o ponawianiu zapytań
-  tokens.js   cache access tokenów + rotacja refresh tokenów
-  store.js    jedyny stan na dysku: zrotowane tokeny
-  marker.js   znacznik, klucz źródła, hash treści
-  google.js   adapter Google Calendar API v3
-  graph.js    adapter Microsoft Graph
-  sync.js     rdzeń — nie wie nic o HTTP ani o tym, która strona jest która
+  config.js   environment validation (pure function)
+  app.js      wiring: tokens -> adapters
+  http.js     the one place that knows about retries
+  tokens.js   access token cache + refresh token rotation
+  store.js    the only on-disk state: rotated tokens
+  marker.js   marker, source key, content hash
+  google.js   Google Calendar API v3 adapter
+  graph.js    Microsoft Graph adapter
+  sync.js     the core - knows nothing about HTTP or which side is which
 bin/
-  calsync.js  entrypoint: pętla, sygnały, kody wyjścia
-  auth.js     jednorazowy bootstrap OAuth
+  calsync.js  entrypoint: loop, signals, exit codes
+  auth.js     one-off OAuth bootstrap
 ```
 
-## Konfiguracja — Google
+## Google setup
 
-1. Google Cloud Console → nowy projekt → włącz **Google Calendar API**
+1. Google Cloud Console → new project → enable **Google Calendar API**
 2. OAuth consent screen → **User Type: Internal**
-3. Credentials → Create OAuth client ID → typ **Desktop app**
-4. `npm run auth:google` → otwórz link → wklej `GOOGLE_REFRESH_TOKEN` do `.env`
+3. Credentials → Create OAuth client ID → type **Desktop app**
+4. `npm run auth:google` → open the link → paste `GOOGLE_REFRESH_TOKEN` into `.env`
 
-> **Wybierz Internal, jeśli tylko możesz.** Aplikacja `External` w statusie
-> *Testing* dostaje refresh tokeny wygasające **po 7 dniach** — synchronizacja
-> będzie się wywalać co tydzień z `invalid_grant`. Internal jest dostępne tylko
-> dla kont Workspace i nie wymaga weryfikacji aplikacji.
+> **Pick Internal if you possibly can.** An `External` app left in *Testing*
+> status gets refresh tokens that expire **after 7 days** — the sync will break
+> every week with `invalid_grant`. Internal is only available to Workspace
+> accounts and requires no app verification.
 >
-> Jeśli GCP należy do cudzej organizacji i nie możesz założyć projektu, zostaje
-> External + Testing i comiesięczne... cotygodniowe odnawianie tokenu.
+> If the GCP project belongs to someone else's organization and you cannot
+> create your own, you are stuck with External + Testing and a monthly...
+> make that weekly, token refresh.
 
-Zakres: `calendar.events` — tyle wystarczy do czytania i zapisu zdarzeń.
+Scope: `calendar.events` — that is all you need to read and write events.
 
-## Konfiguracja — Microsoft
+## Microsoft setup
 
 1. Entra ID → App registrations → New registration → *Accounts in any organizational directory*
-2. Authentication → Add platform → **Mobile and desktop applications** → zaznacz
-   `https://login.microsoftonline.com/common/oauth2/nativeclient`, oraz
+2. Authentication → Add platform → **Mobile and desktop applications** → check
+   `https://login.microsoftonline.com/common/oauth2/nativeclient`, and set
    **Allow public client flows: Yes**
 3. API permissions → Microsoft Graph → **Delegated** → `Calendars.ReadWrite`
    (+ `offline_access`)
-4. `npm run auth:ms` → kod urządzenia → wklej `MS_REFRESH_TOKEN` do `.env`
+4. `npm run auth:ms` → device code → paste `MS_REFRESH_TOKEN` into `.env`
 
-Jeśli tenant jest Twój, wpisz jego ID w `MS_TENANT` zamiast `common`.
+If the tenant is yours, put its ID in `MS_TENANT` instead of `common`.
 
-> Część tenantów ma wyłączoną zgodę użytkownika na aplikacje. Wtedy bootstrap
-> skończy się komunikatem o wymaganej zgodzie administratora i trzeba poprosić
-> admina o zatwierdzenie rejestracji.
+> Some tenants have user consent for applications disabled. The bootstrap then
+> ends with a message about required administrator approval, and you have to ask
+> an admin to approve the registration.
 
-## Pierwsze uruchomienie
+## First run
 
 ```bash
-cp .env.example .env      # uzupełnij
+cp .env.example .env      # fill it in
 set -a; source .env; set +a
 
-WINDOW_FUTURE_DAYS=14 npm run dry     # zobacz, co by zrobił
-WINDOW_FUTURE_DAYS=14 npm start       # wąskie okno na próbę
-npm start                             # pełne okno
+WINDOW_FUTURE_DAYS=14 npm run dry     # see what it would do
+WINDOW_FUTURE_DAYS=14 npm start       # narrow window, for real
+npm start                             # full window
 ```
 
-Zacznij od `npm run dry` i wąskiego okna. Cofanie masowo zduplikowanych zdarzeń
-jest upierdliwe.
+Start with `npm run dry` and a narrow window. Undoing a few hundred duplicated
+events by hand is miserable.
 
-## Wdrożenie na Coolify
+## Deploying on Coolify
 
 ```bash
 docker build -t calsync .
 docker run -d --env-file .env -v calsync-data:/app/data --restart unless-stopped calsync
 ```
 
-`INTERVAL_MINUTES=5` → kontener działa w pętli i ma healthcheck oparty o czas
-ostatniego przebiegu. Ustaw `0`, jeśli wolisz odpalać z crona — wtedy kontener
-robi jeden przebieg i kończy.
+`INTERVAL_MINUTES=5` makes the container run in a loop with a healthcheck based
+on the timestamp of the last pass. Set `0` if you would rather drive it from
+cron — the container then does a single pass and exits.
 
-**Wolumen `/app/data` nie jest opcjonalny.** Microsoft przy każdym odświeżeniu
-zwraca nowy refresh token; calsync go zapisuje i używa dalej. Bez wolumenu
-autoryzacja przestanie działać po okresie bezczynności pierwotnego tokenu i
-trzeba będzie powtórzyć bootstrap.
+**The `/app/data` volume is not optional.** Microsoft returns a new refresh
+token on every refresh; calsync stores it and keeps using it. Without the
+volume, authorization stops working once the original token's idle period
+elapses, and you get to repeat the bootstrap.
 
-> `docker run --env-file` **nie obsługuje komentarzy na końcu linii** — bierze
-> całą resztę linii jako wartość. Dlatego w `.env.example` komentarze są
-> w osobnych liniach. calsync odrzuci taką wartość z czytelnym błędem zamiast po
-> cichu zmienić zachowanie.
+> `docker run --env-file` **does not support trailing comments** — it takes the
+> rest of the line as the value. That is why comments in `.env.example` sit on
+> their own lines. calsync rejects such a value with a readable error instead of
+> silently changing behavior.
 
-## Ustawienia
+## Settings
 
-| Zmienna | Domyślnie | Uwagi |
+| Variable | Default | Notes |
 |---|---|---|
-| `COPY_TITLES` | `false` | `false` = kopie mają tytuł „Zajete". Włącz tylko, jeśli naprawdę chcesz treści po obu stronach |
-| `BUSY_TITLE` | `Zajete` | Tytuł kopii przy `COPY_TITLES=false` |
-| `SKIP_ALL_DAY` | `true` | Zdarzenia całodniowe pomijane — inaczej urlop blokuje cały dzień po drugiej stronie |
-| `DIRECTIONS` | `both` | `g2o` lub `o2g`, gdy chcesz jednokierunkowo |
-| `WINDOW_PAST_DAYS` | `7` | Poza oknem kopie są kasowane jako osierocone — nie ustawiaj zbyt wąsko |
-| `WINDOW_FUTURE_DAYS` | `180` | j.w. |
-| `INTERVAL_MINUTES` | `0` | `0` = jeden przebieg (cron). W obrazie Dockera domyślnie `5` |
-| `MAX_DELETES_PER_RUN` | `25` | Bezpiecznik — patrz niżej. `0` wyłącza |
-| `GOOGLE_CALENDAR_ID` | `primary` | Patrz „Pisz do kalendarza domyślnego" |
-| `TOKEN_STORE` | `data/tokens.json` | Pusta wartość wyłącza zapis zrotowanych tokenów |
-| `HEARTBEAT_FILE` | `data/heartbeat` | Czyta go healthcheck kontenera |
+| `COPY_TITLES` | `false` | `false` = copies are titled with `BUSY_TITLE`. Enable only if you really want the content on both sides |
+| `BUSY_TITLE` | `Zajete` | Title used for copies when `COPY_TITLES=false` |
+| `SKIP_ALL_DAY` | `true` | All-day events are skipped — otherwise one side's vacation blocks whole days on the other |
+| `DIRECTIONS` | `both` | `g2o` or `o2g` for one-way sync |
+| `WINDOW_PAST_DAYS` | `7` | Copies outside the window are deleted as orphans — do not set this too narrow |
+| `WINDOW_FUTURE_DAYS` | `180` | Same as above |
+| `INTERVAL_MINUTES` | `0` | `0` = single pass (cron). The Docker image defaults to `5` |
+| `MAX_DELETES_PER_RUN` | `25` | Delete guard — see below. `0` disables it |
+| `GOOGLE_CALENDAR_ID` | `primary` | See "Write to the default calendar" |
+| `TOKEN_STORE` | `data/tokens.json` | Empty value disables persisting rotated tokens |
+| `HEARTBEAT_FILE` | `data/heartbeat` | Read by the container healthcheck |
 | `LOG_LEVEL` | `info` | `error` \| `warn` \| `info` \| `debug` |
-| `HTTP_RETRIES` | `4` | Ponowienia przy 429/5xx z uwzględnieniem `Retry-After` |
-| `DRY_RUN` | `false` | To samo co `--dry-run` |
+| `HTTP_RETRIES` | `4` | Retries on 429/5xx, honoring `Retry-After` |
+| `DRY_RUN` | `false` | Same as `--dry-run` |
 
-## Bezpiecznik kasowania
+## Delete guard
 
-Błąd tokenu, literówka w `GOOGLE_CALENDAR_ID` albo pusta odpowiedź API wyglądają
-z perspektywy programu identycznie jak „użytkownik skasował wszystko". Dlatego
-przebieg **wstrzymuje kasowanie**, gdy:
+A bad token, a typo in `GOOGLE_CALENDAR_ID`, or an empty API response all look
+exactly like "the user deleted everything" from the program's point of view. So
+a run **holds back deletions** when either:
 
-- kopii do skasowania jest więcej niż `MAX_DELETES_PER_RUN`, albo
-- kalendarz źródłowy zwrócił zero zdarzeń.
+- there are more copies to delete than `MAX_DELETES_PER_RUN`, or
+- the source calendar returned zero events.
 
-Tworzenie i aktualizacja kopii idą normalnie, kasowanie jest pominięte, a w logu
-ląduje `KASOWANIE WSTRZYMANE` z powodem. Tryb jednorazowy kończy się wtedy kodem
-wyjścia `2`.
+Creates and updates proceed normally, deletions are skipped, and the log gets a
+`KASOWANIE WSTRZYMANE` line with the reason. In single-pass mode the process
+then exits with code `2`.
 
-Skutek uboczny: jeśli kalendarz źródłowy naprawdę jest pusty w całym oknie,
-osierocone kopie zostaną. Podnieś limit albo ustaw `MAX_DELETES_PER_RUN=0`.
+Side effect: if the source calendar genuinely is empty across the whole window,
+orphaned copies stay. Raise the limit or set `MAX_DELETES_PER_RUN=0`.
 
-## Czego nie robi
+## What it doesn't do
 
-- **Zdarzenia całodniowe** — domyślnie pomijane. Obsługa jest zaimplementowana
-  (`SKIP_ALL_DAY=false`), ale urlop po jednej stronie blokuje wtedy całe dni po
-  drugiej. Strefy poza zakresem UTC−12..+12 nie są wspierane dla całodniowych.
-- **Załączniki, uczestnicy, linki do spotkań** — świadomie nie kopiowane. Kopia
-  to pusty blok zajętości; przeniesienie listy uczestników oznacza wysłanie
-  drugiego zaproszenia z drugiego adresu.
-- **Webhooki** — polling co 5 min zamiast push. Webhooki wymagają publicznego
-  endpointu i odnawiania subskrypcji Graph co ~3 dni. Nie warto dla dwóch
-  kalendarzy.
-- **Więcej niż dwa kalendarze** — struktura na to pozwala (rdzeń operuje na
-  adapterach), ale nic w tym kierunku nie zostało napisane.
+- **All-day events** — skipped by default. Support is implemented
+  (`SKIP_ALL_DAY=false`), but then one side's vacation blocks whole days on the
+  other. Time zones outside UTC−12..+12 are not supported for all-day events.
+- **Attachments, attendees, meeting links** — deliberately not copied. A copy is
+  an empty busy block; carrying the attendee list over would mean sending a
+  second invitation from a second address.
+- **Webhooks** — polling every 5 minutes instead of push. Webhooks need a public
+  endpoint and Graph subscription renewal every ~3 days. Not worth it for two
+  calendars.
+- **More than two calendars** — the structure allows it (the core operates on
+  adapters), but nothing has been written in that direction.
 
-## Ważne: pisz do kalendarza domyślnego
+## Important: write to the default calendar
 
-`GOOGLE_CALENDAR_ID=primary` i domyślny kalendarz w Graphie to nie przypadek.
-Free/busy widoczne dla innych liczy się **tylko** z kalendarza domyślnego. Kopie
-w osobnym kalendarzu „Google (sync)" wyglądają ładniej, ale nie chronią przed
-double-bookingiem — czyli nie robią tego, po co to powstało.
+`GOOGLE_CALENDAR_ID=primary` and Graph's default calendar are not an accident.
+The free/busy status other people see is computed **only** from the default
+calendar. Copies parked in a separate "Google (sync)" calendar look tidier but
+do not protect against double-booking — which is to say, they do not do the one
+thing this exists for.
 
-## Testy
+## Tests
 
 ```bash
 npm test
 ```
 
-Wbudowany `node:test`, bez zależności. Rdzeń synchronizacji testowany jest na
-atrapach adapterów, a `test/integration.test.js` przepuszcza cały przepływ przez
-atrapę obu API — łącznie z przypadkiem „kopia utworzona w jednym przebiegu musi
-zostać rozpoznana w następnym".
+Built-in `node:test`, no dependencies. The sync core is tested against fake
+adapters, and `test/integration.test.js` runs the whole flow through a fake of
+both APIs — including the case "a copy created in one pass must be recognized in
+the next".
 
-## Kody wyjścia
+## Exit codes
 
-| Kod | Znaczenie |
+| Code | Meaning |
 |---|---|
-| `0` | Przebieg zakończony |
-| `1` | Błąd konfiguracji, autoryzacji albo API |
-| `2` | Przebieg wykonany, ale bezpiecznik wstrzymał kasowanie |
+| `0` | Pass completed |
+| `1` | Configuration, authorization, or API error |
+| `2` | Pass completed, but the guard held back deletions |
