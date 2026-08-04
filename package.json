@@ -1,0 +1,17 @@
+{
+  "name": "calsync",
+  "version": "1.0.0",
+  "description": "Dwukierunkowa synchronizacja Google Calendar <-> Microsoft 365, bez bazy i bez zaleznosci",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/calsync.js",
+    "dry": "node bin/calsync.js --dry-run",
+    "test": "node --test",
+    "auth:google": "node bin/auth.js google",
+    "auth:ms": "node bin/auth.js ms"
+  }
+}
