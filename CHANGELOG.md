@@ -7,8 +7,8 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Added
 
-- Tests for the token store, the logger and the container healthcheck — 96 in
-  total, up from 68.
+- Tests for the token store, the logger, the container healthcheck, request
+  deadlines and the busy status restated on patch — 110 in total, up from 68.
 - `LICENSE` (MIT) and `SECURITY.md`.
 
 ### Fixed

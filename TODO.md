@@ -59,7 +59,8 @@ The single source of truth for tasks in this project.
 - [x] Continuous mode with signal handling, heartbeat, container healthcheck
 - [x] Docker image for Coolify (non-root, volume for tokens)
 - [x] Tests: core, adapters, HTTP, tokens, configuration, integration
-- [x] Tests: token store, logger, container healthcheck — 96 in total
+- [x] Tests: token store, logger, container healthcheck, request deadlines — 110
+      in total
 - [x] First end-to-end run: OAuth bootstrap on both providers, dry run on a
       narrow window, live pass, and orphan cleanup verified against both APIs
 - [x] English pass across source comments, runtime messages, tests and docs
