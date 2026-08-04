@@ -7,11 +7,11 @@ The single source of truth for tasks in this project.
 - [ ] Verify the OAuth consent screen is **User Type: Internal**. It has never
       been confirmed, and an `External` app in *Testing* gets refresh tokens that
       expire after 7 days — the sync would then break weekly with `invalid_grant`
-- [ ] Coolify: deploy with `--env-file` and a volume on `/app/data`. The first
-      two attempts rolled back because the mount was owned by root while the
-      container runs as UID 1000 — `EACCES` on both the token store and the
-      heartbeat, so the healthcheck had nothing to read. Use a named Docker
-      volume, or `chown -R 1000:1000` the host directory
+- [x] Coolify: deployed with a writable volume on `/app/data`. Three attempts
+      rolled back first, because the mount was owned by root while the container
+      runs as UID 1000 — `EACCES` on both the token store and the heartbeat, so
+      the healthcheck had nothing to read. Fixed by making the mount writable by
+      UID 1000; the steady state is now zero operations every 5 minutes
 - [ ] Due 2026-08-11 (one week after the first live pass): check the logs for
       `invalid_grant` and `DELETIONS HELD BACK`
 
