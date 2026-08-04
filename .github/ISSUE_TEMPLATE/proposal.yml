@@ -1,0 +1,49 @@
+name: Proposal
+description: Suggest a change in behavior or a new capability.
+labels: [proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This project deliberately says no to a lot of things. Please read
+        **"What it doesn't do"** in the README and **"Design constraints"** in
+        CONTRIBUTING.md first — it is better to find out here than after a
+        weekend of work.
+
+        Open this before writing code. Small obvious fixes (a typo, a broken
+        link, a missing guard) do not need an issue — just open the PR.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What goes wrong today. Describe the situation, not the solution you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: existing
+    attributes:
+      label: Why the existing settings do not cover it
+      description: Which of `DIRECTIONS`, `COPY_TITLES`, `SKIP_ALL_DAY`, the window or the delete guard you tried, and how each fell short.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: Include the trade-off you see. Everything here costs something.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Design constraints
+      description: A proposal that breaks one of these needs to argue the case explicitly — which is fine, but say so.
+      options:
+        - label: It adds no entry to `dependencies` or `devDependencies`.
+        - label: It needs no database and no state file — all state stays in the copy markers.
+        - label: It keeps `src/sync.js` free of HTTP and provider specifics.
+        - label: It does not change the `dvsync1` marker format, the key derivation or the hash inputs.

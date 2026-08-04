@@ -1,0 +1,75 @@
+name: Bug report
+description: Something behaves differently from what the README describes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before anything else: **do not paste tokens, calendar IDs or attendee
+        addresses.** Redact event titles that are sensitive — the behavior is
+        almost always reproducible without them.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: Expected behavior versus what actually happened.
+      placeholder: |
+        Expected: the copy on the M365 side is patched when the source event moves.
+        Actual: the old copy stays and a second one appears next to it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered and copy-pasteable. A `DRY_RUN=true` run that shows the wrong plan is ideal.
+      placeholder: |
+        1. Create an event at 09:00 in Google.
+        2. Run `npm start`.
+        3. Move the event to 10:00.
+        4. Run `npm start` again.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Run with `LOG_LEVEL=debug`. Redact anything sensitive.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant settings
+      description: The non-default variables you run with, **without** any credentials.
+      render: text
+      placeholder: |
+        DIRECTIONS=both
+        WINDOW_FUTURE_DAYS=180
+        SKIP_ALL_DAY=false
+    validations:
+      required: false
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Node version, OS, and whether you run it bare or in Docker.
+      placeholder: Node 22.11 / Debian 12 / Docker
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Before submitting
+      options:
+        - label: This report contains no refresh tokens, client secrets, calendar IDs or attendee addresses.
+          required: true
+        - label: I have read the "What it doesn't do" section of the README — this is a defect, not a missing feature.
+          required: true

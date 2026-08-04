@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/DigitalVantage/calsync/blob/main/SECURITY.md
+    about: Please do not open a public issue. Email security@digitalvantage.pl instead.
+  - name: Setup, settings and the delete guard
+    url: https://github.com/DigitalVantage/calsync/blob/main/README.md
+    about: Provider setup, every environment variable and the delete guard are documented in the README.
