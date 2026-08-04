@@ -23,3 +23,6 @@ wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
   tego autoryzacja Microsoftu wygasa po okresie bezczynności.
 - Adaptery Google Calendar API v3 i Microsoft Graph z obsługą stronicowania.
 - Obsługa zdarzeń całodniowych po obu stronach (`SKIP_ALL_DAY=false`).
+- Tryb `--dry-run`, tryb ciągły z obsługą `SIGTERM`/`SIGINT`, heartbeat ostatniego
+  przebiegu i healthcheck kontenera.
+- Kod wyjścia `2`, gdy przebieg się udał, ale bezpiecznik wstrzymał kasowanie.
