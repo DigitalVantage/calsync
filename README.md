@@ -130,8 +130,11 @@ than whether a mounted volume happens to be writable.
 
 > `docker run --env-file` **does not support trailing comments** — it takes the
 > rest of the line as the value. That is why comments in `.env.example` sit on
-> their own lines. calsync rejects such a value with a readable error instead of
-> silently changing behavior.
+> their own lines. Numbers, booleans and enumerations (`INTERVAL_MINUTES`,
+> `DRY_RUN`, `DIRECTIONS`, …) reject the mangled value with a readable error.
+> Free-text settings — `BUSY_TITLE`, `GOOGLE_CALENDAR_ID`, `MS_TENANT`,
+> `TOKEN_STORE`, `HEARTBEAT_FILE` — cannot tell a comment from a legitimate
+> value and will take it literally, so keep those comments on their own lines.
 
 ## Settings
 
@@ -141,7 +144,7 @@ than whether a mounted volume happens to be writable.
 | `BUSY_TITLE` | `Busy` | Title used for copies when `COPY_TITLES=false`. Changing it retitles every existing copy on the next pass |
 | `SKIP_ALL_DAY` | `true` | All-day events are skipped — otherwise one side's vacation blocks whole days on the other |
 | `DIRECTIONS` | `both` | `g2o` or `o2g` for one-way sync |
-| `WINDOW_PAST_DAYS` | `7` | Copies outside the window are deleted as orphans — do not set this too narrow |
+| `WINDOW_PAST_DAYS` | `7` | Nothing outside the window is read, so nothing outside it is ever cleaned up — see below before narrowing it |
 | `WINDOW_FUTURE_DAYS` | `180` | Same as above |
 | `INTERVAL_MINUTES` | `0` | `0` = single pass (cron). The Docker image defaults to `5` |
 | `MAX_DELETES_PER_RUN` | `25` | Delete guard — see below. `0` disables it |
@@ -151,6 +154,20 @@ than whether a mounted volume happens to be writable.
 | `LOG_LEVEL` | `info` | `error` \| `warn` \| `info` \| `debug` |
 | `HTTP_RETRIES` | `4` | Retries on 429/5xx, honoring `Retry-After` |
 | `DRY_RUN` | `false` | Same as `--dry-run` |
+
+## The sync window
+
+Every pass reads both calendars over one window: `WINDOW_PAST_DAYS` back and
+`WINDOW_FUTURE_DAYS` forward. Nothing outside it is read, which means nothing
+outside it is copied — and, just as importantly, nothing outside it is ever
+cleaned up. A copy sits at the same time as its source, so the two leave the
+window together and the copy becomes invisible to every later pass.
+
+**Narrowing the window strands copies.** Going from 365 days to 180 leaves the
+copies between day 180 and day 365 behind for good: delete their sources and the
+busy blocks stay on the calendar forever, with nothing left to remove them. Widen
+the window back and the next pass picks them up again — that is the way out.
+Widening is always safe.
 
 ## Delete guard
 
