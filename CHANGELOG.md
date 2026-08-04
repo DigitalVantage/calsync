@@ -13,6 +13,10 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- `auth:ms` now stops as soon as a completed sign-in comes back without a
+  refresh token, naming the missing `offline_access` grant. It used to keep
+  polling a finished flow for fifteen minutes and then blame the device code
+  for expiring.
 - Every HTTP request now carries a 30-second deadline, renewed per attempt and
   covering the response body as well as the headers. A stalled connection used
   to park the whole pass on undici's defaults: in continuous mode the loop never

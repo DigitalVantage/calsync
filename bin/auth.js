@@ -135,6 +135,15 @@ async function ms() {
       console.log(`\nMS_REFRESH_TOKEN=${data.refresh_token}\n`);
       return;
     }
+    if (data.access_token) {
+      // Sign-in worked but the tenant did not grant offline_access. Without
+      // this branch the loop keeps polling a completed flow until the device
+      // code expires, and reports that expiry as the problem.
+      throw new Error(
+        'Sign-in succeeded but no refresh token came back - the tenant did not grant offline_access. ' +
+          'Check the delegated permissions on the app registration.',
+      );
+    }
     if (data.error && !['authorization_pending', 'slow_down'].includes(data.error)) {
       throw new Error(`${data.error}: ${data.error_description ?? ''}`);
     }
