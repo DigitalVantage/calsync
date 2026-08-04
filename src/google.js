@@ -1,8 +1,8 @@
 /**
- * Adapter Google Calendar API v3.
+ * Google Calendar API v3 adapter.
  *
- * `singleEvents=true` rozwija serie cykliczne w gotowe instancje, dzieki czemu
- * rdzen nie musi rozumiec RRULE.
+ * `singleEvents=true` expands recurring series into ready instances, so the core
+ * never has to understand RRULE.
  */
 
 import { readMarker } from './marker.js';
@@ -10,12 +10,12 @@ import { readMarker } from './marker.js';
 const BASE = 'https://www.googleapis.com/calendar/v3/calendars';
 
 /**
- * Typy zdarzen, ktore realnie blokuja termin. `workingLocation` i `birthday` to
- * adnotacje na kalendarzu - skopiowane wygladalyby jak calodzienne zajetosci.
+ * Event types that genuinely block a slot. `workingLocation` and `birthday` are
+ * calendar annotations - copied over, they would look like all-day busy blocks.
  */
 const BLOCKING_TYPES = new Set(['default', 'focusTime', 'outOfOffice']);
 
-const NOTE = 'Kopia z Microsoft 365 (calsync) - nie edytuj, zmiany zostana nadpisane.';
+const NOTE = 'Copy from Microsoft 365 (calsync) - do not edit, changes will be overwritten.';
 
 function normalize(e) {
   const allDay = Boolean(e.start?.date);
@@ -24,7 +24,7 @@ function normalize(e) {
     side: 'google',
     id: e.id,
     uid: e.iCalUID || e.id,
-    title: e.summary || '(bez tytulu)',
+    title: e.summary || '(no title)',
     start: allDay ? e.start.date : new Date(e.start.dateTime).toISOString(),
     end: allDay ? e.end.date : new Date(e.end.dateTime).toISOString(),
     allDay,
@@ -99,7 +99,7 @@ export function createGoogleCalendar({ http, getToken, calendarId = 'primary' })
   }
 
   async function remove(id) {
-    // Google zwraca 410 dla zdarzenia juz skasowanego - to sukces, nie blad.
+    // Google answers 410 for an already deleted event - that is success, not failure.
     return http.json(single(id), {
       token: await getToken(),
       method: 'DELETE',

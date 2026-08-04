@@ -1,9 +1,9 @@
 /**
- * Konfiguracja calsync - wylacznie ze zmiennych srodowiskowych.
+ * calsync configuration - environment variables only.
  *
- * loadConfig jest czysta funkcja: dostaje env i argv jako argumenty, niczego
- * nie czyta z procesu. Dzieki temu testy nie musza dotykac process.env, a
- * wszystkie bledy konfiguracji zglaszane sa naraz, a nie po jednym na restart.
+ * loadConfig is a pure function: it takes env and argv as arguments and reads
+ * nothing from the process. That way tests never touch process.env, and every
+ * configuration error is reported at once instead of one per restart.
  */
 
 const DIRECTIONS = new Set(['both', 'g2o', 'o2g']);
@@ -19,7 +19,7 @@ export function loadConfig(env = {}, argv = []) {
 
   const required = (key) => {
     const v = text(key);
-    if (!v) errors.push(`brak wymaganej zmiennej ${key}`);
+    if (!v) errors.push(`missing required variable ${key}`);
     return v;
   };
 
@@ -28,7 +28,7 @@ export function loadConfig(env = {}, argv = []) {
     if (!raw) return fallback;
     const v = Number(raw);
     if (!Number.isFinite(v) || v < min || v > max) {
-      errors.push(`${key}=${raw} - oczekiwano liczby z zakresu ${min}..${max}`);
+      errors.push(`${key}=${raw} - expected a number between ${min} and ${max}`);
       return fallback;
     }
     return v;
@@ -39,7 +39,7 @@ export function loadConfig(env = {}, argv = []) {
     if (!raw) return fallback;
     if (/^(1|true|yes|on)$/i.test(raw)) return true;
     if (/^(0|false|no|off)$/i.test(raw)) return false;
-    errors.push(`${key}=${raw} - oczekiwano true/false`);
+    errors.push(`${key}=${raw} - expected true/false`);
     return fallback;
   };
 
@@ -47,7 +47,7 @@ export function loadConfig(env = {}, argv = []) {
     const raw = text(key).toLowerCase();
     if (!raw) return fallback;
     if (!allowed.has(raw)) {
-      errors.push(`${key}=${raw} - dozwolone: ${[...allowed].join(', ')}`);
+      errors.push(`${key}=${raw} - allowed: ${[...allowed].join(', ')}`);
       return fallback;
     }
     return raw;
@@ -81,7 +81,7 @@ export function loadConfig(env = {}, argv = []) {
   };
 
   if (errors.length) {
-    throw new Error(`Bledna konfiguracja:\n  - ${errors.join('\n  - ')}`);
+    throw new Error(`Invalid configuration:\n  - ${errors.join('\n  - ')}`);
   }
   return cfg;
 }

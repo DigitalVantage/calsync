@@ -38,7 +38,7 @@ test('klucz jest deterministyczny i niesie prefiks strony', () => {
   assert.equal(sourceKey(...args), sourceKey(...args));
   assert.match(sourceKey('google', 'uid-1', 'x'), /^g[0-9a-f]{16}$/);
   assert.match(sourceKey('ms', 'uid-1', 'x'), /^m[0-9a-f]{16}$/);
-  assert.throws(() => sourceKey('outlook', 'uid-1', 'x'), /Nieznana strona/);
+  assert.throws(() => sourceKey('outlook', 'uid-1', 'x'), /Unknown source side/);
 });
 
 test('hash tresci reaguje na tytul i na koniec zdarzenia', () => {

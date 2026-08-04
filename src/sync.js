@@ -1,55 +1,55 @@
 /**
- * Rdzen synchronizacji - nie wie nic o HTTP, tokenach ani o tym, ktora strona
- * jest Google, a ktora Microsoftem. Operuje na znormalizowanych zdarzeniach
- * i na adapterze kalendarza o ksztalcie:
+ * The synchronization core - it knows nothing about HTTP, tokens, or which side
+ * is Google and which is Microsoft. It operates on normalized events and on a
+ * calendar adapter shaped like:
  *
  *   { name, side, list(from, to), create(event, marker), patch(id, event, marker), remove(id) }
  *
- * Znormalizowane zdarzenie:
+ * A normalized event:
  *   { side, id, uid, title, start, end, allDay, busy, declined, marker }
- *   start/end: ISO instant dla zdarzen godzinowych, 'YYYY-MM-DD' dla calodniowych
- *   (koniec wylaczny, tak jak w obu API).
+ *   start/end: ISO instant for timed events, 'YYYY-MM-DD' for all-day ones
+ *   (end exclusive, the way both APIs do it).
  */
 
 import { SIDE_PREFIX, contentHash, makeMarker, sourceKey } from './marker.js';
 
 const DAY_MS = 86_400_000;
 
-/** Czy zdarzenie zrodlowe w ogole podlega kopiowaniu. */
+/** Whether a source event is eligible for copying at all. */
 export function isEligible(ev, cfg) {
-  if (ev.marker) return false; // to juz jest kopia - nigdy nie kopiujemy kopii
-  if (ev.declined) return false; // odrzucone zaproszenie nie blokuje terminu
-  if (!ev.busy) return false; // "wolne" nie blokuje terminu
+  if (ev.marker) return false; // already a copy - we never copy copies
+  if (ev.declined) return false; // a declined invitation does not block the slot
+  if (!ev.busy) return false; // "free" does not block the slot
   if (ev.allDay && cfg.skipAllDay) return false;
   return true;
 }
 
 /**
- * Plan jednego kierunku. Czysta funkcja - nie wykonuje zadnych operacji,
- * wiec test moze sprawdzic decyzje bez dotykania sieci.
+ * The plan for one direction. A pure function - it performs no operations, so a
+ * test can inspect the decisions without touching the network.
  */
 export function planDirection({ srcEvents, dstEvents, srcSide, cfg }) {
   const prefix = SIDE_PREFIX[srcSide];
-  if (!prefix) throw new Error(`Nieznana strona zrodlowa: ${srcSide}`);
+  if (!prefix) throw new Error(`Unknown source side: ${srcSide}`);
 
-  // Zdarzenia zrodlowe kwalifikujace sie do kopiowania, po kluczu zrodla.
+  // Source events eligible for copying, keyed by source key.
   const wanted = new Map();
   for (const ev of srcEvents) {
     if (!isEligible(ev, cfg)) continue;
     wanted.set(sourceKey(srcSide, ev.uid, ev.start), ev);
   }
 
-  // Kopie juz istniejace po stronie docelowej. Filtr po prefiksie: kopie
-  // przeciwnego kierunku, ktore moga lezec na tym samym kalendarzu, nie sa
-  // nasza sprawa w tym przebiegu.
+  // Copies that already exist on the destination side. Filtering by prefix:
+  // copies of the opposite direction, which may live on the same calendar, are
+  // none of our business in this pass.
   const existing = new Map();
   for (const ev of dstEvents) {
     if (ev.marker?.key.startsWith(prefix)) existing.set(ev.marker.key, ev);
   }
 
-  // Natywne zdarzenia po stronie docelowej - gdy oba adresy sa zaproszone na
-  // to samo spotkanie, iCalUID jest wspolny i kopia bylaby duplikatem.
-  // Klucz zawiera start, bo caly cykl dzieli jeden UID.
+  // Native events on the destination side - when both addresses are invited to
+  // the same meeting the iCalUID is shared and a copy would be a duplicate.
+  // The key includes the start because a whole series shares one UID.
   const native = new Set(
     dstEvents.filter((e) => !e.marker).map((e) => `${e.uid}|${e.start}`),
   );
@@ -61,8 +61,8 @@ export function planDirection({ srcEvents, dstEvents, srcSide, cfg }) {
 
   for (const [key, ev] of wanted) {
     if (native.has(`${ev.uid}|${ev.start}`)) {
-      // Termin jest juz zablokowany natywnie. Kopia nie jest potrzebna, a
-      // jesli zostala z wczesniejszego przebiegu - trafi nizej do kasowania.
+      // The slot is already blocked natively. No copy needed, and if one is left
+      // over from an earlier pass it falls through to the deletions below.
       skipped++;
       continue;
     }
@@ -78,8 +78,8 @@ export function planDirection({ srcEvents, dstEvents, srcSide, cfg }) {
     else if (copy.marker.hash !== hash) updates.push({ key, id: copy.id, event, marker });
   }
 
-  // Kopie osierocone: zrodlo zniknelo, zostalo przesuniete, przestalo sie
-  // kwalifikowac albo jest juz pokryte natywnym zdarzeniem.
+  // Orphaned copies: the source is gone, has been moved, stopped being eligible,
+  // or is now covered by a native event.
   const deletes = [];
   for (const [key, copy] of existing) {
     if (!keep.has(key)) deletes.push(copy);
@@ -89,27 +89,27 @@ export function planDirection({ srcEvents, dstEvents, srcSide, cfg }) {
 }
 
 /**
- * Bezpiecznik przed masowym kasowaniem. Blad tokenu, zly GOOGLE_CALENDAR_ID
- * albo pusta odpowiedz API wygladaja z perspektywy planu identycznie jak
- * "uzytkownik skasowal wszystko" - a odkrecanie tego recznie jest bolesne.
+ * Safety catch against mass deletion. A token error, a wrong GOOGLE_CALENDAR_ID
+ * or an empty API response all look identical to "the user deleted everything"
+ * from the plan's point of view - and undoing that by hand is painful.
  *
- * Zwraca powod blokady albo null.
+ * Returns the reason for holding back, or null.
  */
 export function guardDeletes(plan, { srcEventCount, maxDeletes }) {
   if (plan.deletes.length === 0) return null;
-  if (maxDeletes === 0) return null; // jawna rezygnacja z bezpiecznika
+  if (maxDeletes === 0) return null; // explicitly opting out of the guard
   if (srcEventCount === 0) {
-    return `zrodlo zwrocilo 0 zdarzen, a plan kasuje ${plan.deletes.length} kopii`;
+    return `the source returned 0 events while the plan deletes ${plan.deletes.length} copies`;
   }
   if (plan.deletes.length > maxDeletes) {
-    return `${plan.deletes.length} kopii do skasowania przekracza limit MAX_DELETES_PER_RUN=${maxDeletes}`;
+    return `${plan.deletes.length} copies to delete exceeds the limit MAX_DELETES_PER_RUN=${maxDeletes}`;
   }
   return null;
 }
 
 const describe = (ev) => `${ev.start} ${ev.title}`;
 
-/** Wykonanie planu w jedna strone. Zwraca liczniki operacji. */
+/** Executing the plan in one direction. Returns operation counters. */
 export async function syncDirection({ label, srcEvents, dstEvents, srcSide, dest, cfg, log }) {
   const plan = planDirection({ srcEvents, dstEvents, srcSide, cfg });
   const stats = { created: 0, updated: 0, deleted: 0, skipped: plan.skipped, blocked: null };
@@ -132,8 +132,8 @@ export async function syncDirection({ label, srcEvents, dstEvents, srcSide, dest
   });
   if (blocked) {
     stats.blocked = blocked;
-    log.error(`${label} KASOWANIE WSTRZYMANE: ${blocked}.`);
-    log.error(`${label} Sprawdz konfiguracje. Jesli to zmiana zamierzona, ustaw MAX_DELETES_PER_RUN wyzej albo 0.`);
+    log.error(`${label} DELETIONS HELD BACK: ${blocked}.`);
+    log.error(`${label} Check the configuration. If the change was intended, raise MAX_DELETES_PER_RUN or set it to 0.`);
     return stats;
   }
 
@@ -147,12 +147,12 @@ export async function syncDirection({ label, srcEvents, dstEvents, srcSide, dest
 }
 
 const summary = (s) =>
-  `utworzone ${s.created}, zmienione ${s.updated}, usuniete ${s.deleted}, pominiete ${s.skipped}`;
+  `created ${s.created}, updated ${s.updated}, deleted ${s.deleted}, skipped ${s.skipped}`;
 
 /**
- * Jeden pelny przebieg. Oba kalendarze czytane sa raz, na poczatku - kopie
- * tworzone w pierwszym kierunku nie sa widoczne w migawce drugiego, wiec nie
- * ma szansy na natychmiastowe odbicie.
+ * One full pass. Both calendars are read once, up front - copies created in the
+ * first direction are not visible in the second one's snapshot, so there is no
+ * chance of an immediate echo.
  */
 export async function runOnce({ google, graph, cfg, log, now = () => new Date() }) {
   const t = now();
@@ -161,7 +161,7 @@ export async function runOnce({ google, graph, cfg, log, now = () => new Date() 
 
   const [gEvents, mEvents] = await Promise.all([google.list(from, to), graph.list(from, to)]);
   log.info(
-    `Okno ${from.toISOString().slice(0, 10)}..${to.toISOString().slice(0, 10)} | ` +
+    `Window ${from.toISOString().slice(0, 10)}..${to.toISOString().slice(0, 10)} | ` +
       `Google: ${gEvents.length}, M365: ${mEvents.length}${cfg.dryRun ? ' [DRY RUN]' : ''}`,
   );
 

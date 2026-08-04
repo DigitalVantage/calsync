@@ -1,8 +1,8 @@
 /**
- * Adapter Microsoft Graph (kalendarz domyslny skrzynki).
+ * Microsoft Graph adapter (the mailbox's default calendar).
  *
- * `calendarView` zwraca rozwiniete instancje serii cyklicznej, wiec - tak jak
- * po stronie Google - rdzen nie dotyka regul powtarzania.
+ * `calendarView` returns expanded instances of a recurring series, so - just
+ * like on the Google side - the core never touches recurrence rules.
  */
 
 import { readMarker } from './marker.js';
@@ -11,16 +11,16 @@ const BASE = 'https://graph.microsoft.com/v1.0/me';
 const SELECT = 'id,iCalUId,subject,start,end,isAllDay,showAs,isCancelled,body,responseStatus';
 const DAY_MS = 86_400_000;
 
-const NOTE = 'Kopia z Google Calendar (calsync) - nie edytuj, zmiany zostana nadpisane.';
+const NOTE = 'Copy from Google Calendar (calsync) - do not edit, changes will be overwritten.';
 
-/** Graph z naglowkiem Prefer zwraca czas bez oznaczenia strefy - to zawsze UTC. */
+/** With the Prefer header Graph returns times with no zone marker - always UTC. */
 const asUtc = (raw) => (raw.endsWith('Z') ? raw : `${raw}Z`);
 
 /**
- * Data zdarzenia calodniowego. Graph przechowuje je jako polnoc w strefie
- * skrzynki, a naglowek Prefer przelicza to na UTC - dla Warszawy wychodzi 22:00
- * dnia poprzedniego. Zaokraglenie do najblizszej polnocy UTC odtwarza wlasciwa
- * date dla stref z zakresu -12..+12.
+ * Date of an all-day event. Graph stores those as midnight in the mailbox time
+ * zone, and the Prefer header converts that to UTC - for Warsaw it comes out as
+ * 22:00 the previous day. Rounding to the nearest UTC midnight restores the
+ * correct date for zones in the -12..+12 range.
  */
 function toDateOnly(raw) {
   const t = Date.parse(asUtc(raw));
@@ -33,7 +33,7 @@ function normalize(e) {
     side: 'ms',
     id: e.id,
     uid: e.iCalUId || e.id,
-    title: e.subject || '(bez tytulu)',
+    title: e.subject || '(no title)',
     start: allDay ? toDateOnly(e.start.dateTime) : new Date(asUtc(e.start.dateTime)).toISOString(),
     end: allDay ? toDateOnly(e.end.dateTime) : new Date(asUtc(e.end.dateTime)).toISOString(),
     allDay,
@@ -73,7 +73,7 @@ export function createGraphCalendar({ http, getToken }) {
     while (next) {
       const page = await http.json(next, {
         token: await getToken(),
-        // Bez tego Graph zwraca czasy w strefie skrzynki, a ta potrafi sie zmienic.
+        // Without this Graph returns times in the mailbox zone, and that zone can change.
         headers: { Prefer: 'outlook.timezone="UTC"' },
       });
       items.push(...(page?.value ?? []));

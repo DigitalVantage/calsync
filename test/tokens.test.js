@@ -105,9 +105,9 @@ test('odrzucony token z magazynu cofa nas do tokenu z konfiguracji', async () =>
 
 test('invalid_grant na tokenie z konfiguracji daje komunikat mowiacy co zrobic', async () => {
   const http = fakeHttp([new HttpError(400, 'POST', 'https://oauth.example.com/token', { error: 'invalid_grant' })]);
-  await assert.rejects(() => provider(http)(), /bootstrap OAuth/);
+  await assert.rejects(() => provider(http)(), /OAuth bootstrap/);
 });
 
 test('odpowiedz bez access_token nie przechodzi po cichu', async () => {
-  await assert.rejects(() => provider(fakeHttp([{ token_type: 'Bearer' }]))(), /bez access_token/);
+  await assert.rejects(() => provider(fakeHttp([{ token_type: 'Bearer' }]))(), /no access_token/);
 });

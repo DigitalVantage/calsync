@@ -173,14 +173,14 @@ test('kierunek patrzy tylko na wlasne kopie', () => {
 
 test('bezpiecznik zatrzymuje masowe kasowanie', () => {
   const many = { creates: [], updates: [], deletes: Array.from({ length: 30 }, () => ({})) };
-  assert.match(guardDeletes(many, { srcEventCount: 50, maxDeletes: 25 }), /przekracza limit/);
+  assert.match(guardDeletes(many, { srcEventCount: 50, maxDeletes: 25 }), /exceeds the limit/);
   assert.equal(guardDeletes(many, { srcEventCount: 50, maxDeletes: 0 }), null, '0 = bez limitu');
 
   const few = { creates: [], updates: [], deletes: [{}] };
   assert.equal(guardDeletes(few, { srcEventCount: 50, maxDeletes: 25 }), null);
   assert.match(
     guardDeletes(few, { srcEventCount: 0, maxDeletes: 25 }),
-    /0 zdarzen/,
+    /0 events/,
     'puste zrodlo to zwykle blad konfiguracji, nie pusty kalendarz',
   );
 });
@@ -202,7 +202,7 @@ test('wstrzymane kasowanie nie blokuje tworzenia kopii', async () => {
 
   assert.equal(stats.created, 1);
   assert.equal(stats.deleted, 0);
-  assert.match(stats.blocked, /przekracza limit/);
+  assert.match(stats.blocked, /exceeds the limit/);
   assert.equal(dest.calls.remove.length, 0);
 });
 

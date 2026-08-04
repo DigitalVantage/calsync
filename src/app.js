@@ -1,9 +1,9 @@
 /**
- * Zlozenie aplikacji: konfiguracja -> tokeny -> adaptery kalendarzy.
+ * Composition root: configuration -> tokens -> calendar adapters.
  *
- * Osobno od bin/calsync.js, bo entrypoint odpowiada za cykl zycia procesu, a
- * to za okablowanie. Dzieki temu test integracyjny moze zbudowac ten sam zestaw
- * obiektow, podstawiajac wlasny fetch.
+ * Kept separate from bin/calsync.js because the entrypoint owns the process
+ * lifecycle and this owns the wiring. That split lets the integration test build
+ * the same set of objects while substituting its own fetch.
  */
 
 import { createGoogleCalendar } from './google.js';

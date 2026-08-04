@@ -1,11 +1,10 @@
 /**
- * Maly, tolerancyjny magazyn JSON na dysku. Trzyma wylacznie zrotowane refresh
- * tokeny - synchronizacja sama pozostaje bezstanowa.
+ * A small, forgiving JSON store on disk. It holds rotated refresh tokens and
+ * nothing else - the sync itself stays stateless.
  *
- * Kazda operacja zapisu moze sie nie udac (wolumen tylko do odczytu, brak
- * uprawnien) i to nie jest powod do przerwania przebiegu: bez zapisu dziala
- * dokladnie tak jak wersja bezstanowa, tylko token trzeba bedzie kiedys odnowic
- * recznie.
+ * Every write may fail (read-only volume, missing permissions) and that is not
+ * a reason to abort a run: without the write it behaves exactly like the
+ * stateless version, except the token will eventually need a manual refresh.
  */
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -26,7 +25,7 @@ export function createStore(path, log = noopLog) {
       cache = parsed && typeof parsed === 'object' ? parsed : {};
     } catch (e) {
       if (e.code !== 'ENOENT') {
-        log.warn(`Nie moge odczytac ${path} (${e.message}) - startuje z pustym stanem`);
+        log.warn(`Cannot read ${path} (${e.message}) - starting with empty state`);
       }
       cache = {};
     }
@@ -44,8 +43,8 @@ export function createStore(path, log = noopLog) {
       data[key] = value;
       try {
         mkdirSync(dirname(path), { recursive: true });
-        // Zapis przez plik tymczasowy: przerwany kontener nie zostawia
-        // obcietego JSON-a, ktory zablokowalby start.
+        // Write through a temporary file: an interrupted container must not
+        // leave truncated JSON behind, which would block the next start.
         const tmp = `${path}.tmp`;
         writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`, { mode: 0o600 });
         renameSync(tmp, path);
@@ -53,7 +52,7 @@ export function createStore(path, log = noopLog) {
       } catch (e) {
         if (!warned) {
           warned = true;
-          log.warn(`Nie moge zapisac ${path} (${e.message}). Rotacja tokenow nie bedzie trwala.`);
+          log.warn(`Cannot write ${path} (${e.message}). Token rotation will not persist.`);
         }
         return false;
       }

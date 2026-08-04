@@ -1,13 +1,14 @@
 /**
- * Znacznik kopii - jedyny nosnik stanu w calym systemie.
+ * The copy marker - the only carrier of state in the whole system.
  *
- * Kazda kopia ma w opisie `[dvsync1:<klucz-zrodla>:<hash-tresci>]`. Z tego
- * odtwarzany jest przy kazdym uruchomieniu pelny stan: co juz skopiowano,
- * co wymaga aktualizacji i co osierocono. Nie ma bazy ani pliku stanu -
- * kontener mozna skasowac albo przeniesc na inny host bez konsekwencji.
+ * Every copy holds `[dvsync1:<source-key>:<content-hash>]` in its description.
+ * The full state is rebuilt from it on every run: what has been copied, what
+ * needs updating and what has been orphaned. There is no database and no state
+ * file - the container can be deleted or moved to another host with no
+ * consequences.
  *
- * Znacznik rozwiazuje tez problem petli: zdarzenie ze znacznikiem nigdy nie
- * jest kopiowane z powrotem.
+ * The marker also solves the feedback loop: an event carrying a marker is never
+ * copied back.
  */
 
 import crypto from 'node:crypto';
@@ -16,7 +17,7 @@ export const MARK = 'dvsync1';
 
 const MARK_RE = new RegExp(`\\[${MARK}:([a-z0-9]+):([a-f0-9]+)\\]`, 'i');
 
-/** Prefiks strony zrodlowej w kluczu - pozwala odroznic kopie wg kierunku. */
+/** Source-side prefix inside the key - tells copies apart by direction. */
 export const SIDE_PREFIX = { google: 'g', ms: 'm' };
 
 export function makeMarker(key, hash) {
@@ -29,25 +30,25 @@ export function readMarker(text) {
 }
 
 /**
- * Klucz zrodla - stabilny miedzy uruchomieniami i niezalezny od wewnetrznych ID.
+ * The source key - stable across runs and independent of internal IDs.
  *
- * Start wchodzi do klucza celowo. Google (`singleEvents=true`) i Graph
- * (`calendarView`) zwracaja gotowe instancje serii cyklicznej, ale wszystkie
- * instancje dziela ten sam iCalUID. Bez startu cala seria zredukowalaby sie
- * do jednego klucza i przetrwalaby tylko jedna kopia.
+ * The start time is part of the key on purpose. Google (`singleEvents=true`)
+ * and Graph (`calendarView`) both return ready instances of a recurring series,
+ * but every instance shares the same iCalUID. Without the start, a whole series
+ * would collapse into a single key and only one copy would survive.
  *
- * Konsekwencja: przesuniecie zdarzenia zmienia klucz, wiec kopia jest
- * kasowana i tworzona na nowo zamiast lata. Kopie nie niosa zadnej tresci,
- * wiec nic sie przy tym nie gubi.
+ * The consequence: moving an event changes its key, so the copy is deleted and
+ * recreated instead of being patched. Copies carry no content, so nothing is
+ * lost in the process.
  */
 export function sourceKey(side, uid, startIso) {
   const prefix = SIDE_PREFIX[side];
-  if (!prefix) throw new Error(`Nieznana strona zrodlowa: ${side}`);
+  if (!prefix) throw new Error(`Unknown source side: ${side}`);
   const h = crypto.createHash('sha1').update(`${uid}|${startIso}`).digest('hex');
   return prefix + h.slice(0, 16);
 }
 
-/** Zmiana hasha = kopia rozjechala sie ze zrodlem i wymaga aktualizacji. */
+/** A changed hash means the copy has drifted from its source and needs updating. */
 export function contentHash(title, start, end) {
   return crypto.createHash('sha1').update(`${title}|${start}|${end}`).digest('hex').slice(0, 10);
 }

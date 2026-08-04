@@ -135,8 +135,8 @@ a run **holds back deletions** when either:
 - the source calendar returned zero events.
 
 Creates and updates proceed normally, deletions are skipped, and the log gets a
-`KASOWANIE WSTRZYMANE` line with the reason. In single-pass mode the process
-then exits with code `2`.
+`DELETIONS HELD BACK` line with the reason. In single-pass mode the process then
+exits with code `2`.
 
 Side effect: if the source calendar genuinely is empty across the whole window,
 orphaned copies stay. Raise the limit or set `MAX_DELETES_PER_RUN=0`.

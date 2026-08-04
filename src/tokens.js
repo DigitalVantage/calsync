@@ -1,26 +1,26 @@
 /**
- * Dostawca access tokenow dla jednego dostawcy OAuth.
+ * Access token provider for a single OAuth provider.
  *
- * Dwie rzeczy, ktorych naiwna wersja nie robi:
+ * Two things a naive version does not do:
  *
- * 1. Cache. Access token zyje okolo godziny, a przebieg w petli co 5 minut
- *    odswiezalby go 12 razy czesciej, niz trzeba.
+ * 1. Caching. An access token lives about an hour, and a run looping every five
+ *    minutes would refresh it twelve times more often than necessary.
  *
- * 2. Rotacja refresh tokena. Microsoft przy kazdym odswiezeniu zwraca nowy
- *    refresh token; jesli uporczywie uzywac pierwotnego, autoryzacja wygasa
- *    po okresie bezczynnosci i trzeba przejsc bootstrap od nowa. Nowy token
- *    laduje w magazynie, a gdy magazyn go odrzuci - wracamy do tego z .env,
- *    bo stare tokeny pozostaja wazne rownolegle.
+ * 2. Refresh token rotation. Microsoft returns a new refresh token on every
+ *    refresh; stubbornly reusing the original one makes authorization expire
+ *    after an idle period and forces a fresh bootstrap. The new token goes into
+ *    the store, and when the store rejects it we fall back to the one from .env,
+ *    because old tokens stay valid in parallel.
  */
 
 const noopLog = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} };
 
-/** Blad tokenu jest zwykle bledem konfiguracji - komunikat ma to mowic wprost. */
+/** A token error is usually a configuration error - the message should say so. */
 function explain(name, err) {
   const code = typeof err.body === 'object' ? err.body?.error : undefined;
   if (code === 'invalid_grant') {
     return new Error(
-      `${name}: refresh token odrzucony (invalid_grant). Token wygasl albo zostal cofniety - uruchom ponownie bootstrap OAuth.`,
+      `${name}: refresh token rejected (invalid_grant). The token expired or was revoked - run the OAuth bootstrap again.`,
       { cause: err },
     );
   }
@@ -53,7 +53,7 @@ export function createTokenProvider({
       data = await redeem(current);
     } catch (err) {
       if (current === refreshToken) throw explain(name, err);
-      log.warn(`${name}: zapisany refresh token odrzucony (${err.message}). Wracam do tokenu z konfiguracji.`);
+      log.warn(`${name}: stored refresh token rejected (${err.message}). Falling back to the configured one.`);
       current = refreshToken;
       data = await redeem(current).catch((e) => {
         throw explain(name, e);
@@ -61,7 +61,7 @@ export function createTokenProvider({
     }
 
     if (!data?.access_token) {
-      throw new Error(`${name}: odpowiedz endpointu tokenow bez access_token`);
+      throw new Error(`${name}: token endpoint response carried no access_token`);
     }
 
     access = data.access_token;
@@ -71,7 +71,7 @@ export function createTokenProvider({
     if (data.refresh_token && data.refresh_token !== current) {
       current = data.refresh_token;
       store.set(storeKey, current);
-      log.debug(`${name}: refresh token zrotowany`);
+      log.debug(`${name}: refresh token rotated`);
     }
 
     return access;

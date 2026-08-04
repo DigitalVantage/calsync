@@ -1,10 +1,10 @@
 /**
- * Klient HTTP dla obu API. Jedyne miejsce, ktore wie o ponawianiu zapytan.
+ * HTTP client for both APIs. The one place that knows about retries.
  *
- * Google i Graph limituja ruch i oba potrafia odpowiedziec 429 albo 503 przy
- * wiekszym oknie synchronizacji. Bez ponawiania przebieg przerywa sie w polowie,
- * zostawiajac czesc kopii nieutworzonych - a przy nastepnym przebiegu widac to
- * jako "brakujace zdarzenia", nie jako blad sieci.
+ * Google and Graph both throttle, and both can answer 429 or 503 on a larger
+ * sync window. Without retries a run breaks halfway through, leaving some copies
+ * uncreated - and on the next run that shows up as "missing events" rather than
+ * as a network error.
  */
 
 const RETRIABLE = new Set([429, 500, 502, 503, 504]);
@@ -19,7 +19,7 @@ export class HttpError extends Error {
   }
 }
 
-/** Adres bez query - w logach nie ma po co miec 400 znakow parametrow. */
+/** URL without the query - no point carrying 400 characters of params into logs. */
 function shortUrl(url) {
   try {
     const u = new URL(url);
@@ -43,7 +43,7 @@ function parseJson(text) {
   }
 }
 
-/** Retry-After bywa liczba sekund albo data HTTP. */
+/** Retry-After comes either as a number of seconds or as an HTTP date. */
 function retryAfterMs(header) {
   if (!header) return null;
   const seconds = Number(header);
@@ -61,7 +61,7 @@ export function createHttpClient({
   random = Math.random,
   log = noopLog,
 } = {}) {
-  // Jitter rozrzuca ponowienia, zeby oba kierunki nie wracaly do API rownoczesnie.
+  // Jitter spreads the retries out so both directions do not hit the API in step.
   const backoffMs = (attempt) => Math.round(Math.min(MAX_BACKOFF_MS, 500 * 2 ** attempt) * (0.5 + random()));
 
   async function send(url, init, { tolerate = [] } = {}) {
@@ -73,10 +73,10 @@ export function createHttpClient({
         res = await fetchImpl(url, init);
       } catch (cause) {
         if (attempt >= retries) {
-          throw new Error(`${method} ${shortUrl(url)} - blad sieci: ${cause.message}`, { cause });
+          throw new Error(`${method} ${shortUrl(url)} - network error: ${cause.message}`, { cause });
         }
         const wait = backoffMs(attempt);
-        log.warn(`${method} ${shortUrl(url)} - ${cause.message}, ponawiam za ${wait}ms`);
+        log.warn(`${method} ${shortUrl(url)} - ${cause.message}, retrying in ${wait}ms`);
         await sleep(wait);
         continue;
       }
@@ -87,11 +87,11 @@ export function createHttpClient({
       const text = await res.text();
       if (res.ok) return parseJson(text);
 
-      // Google sygnalizuje limit jako 403 z konkretnym powodem w tresci.
+      // Google signals throttling as a 403 with a specific reason in the body.
       const throttled = RETRIABLE.has(res.status) || (res.status === 403 && /ateLimitExceeded/.test(text));
       if (throttled && attempt < retries) {
         const wait = retryAfterMs(res.headers.get('retry-after')) ?? backoffMs(attempt);
-        log.warn(`${method} ${shortUrl(url)} -> ${res.status}, ponawiam za ${wait}ms`);
+        log.warn(`${method} ${shortUrl(url)} -> ${res.status}, retrying in ${wait}ms`);
         await sleep(wait);
         continue;
       }
@@ -101,7 +101,7 @@ export function createHttpClient({
   }
 
   return {
-    /** Zapytanie JSON z tokenem Bearer. `tolerate` zwraca null zamiast rzucac. */
+    /** JSON request with a Bearer token. `tolerate` returns null instead of throwing. */
     json(url, { token, method = 'GET', body, headers = {}, tolerate = [] } = {}) {
       const init = { method, headers: { Accept: 'application/json', ...headers } };
       if (token) init.headers.Authorization = `Bearer ${token}`;
@@ -112,7 +112,7 @@ export function createHttpClient({
       return send(String(url), init, { tolerate });
     },
 
-    /** POST formularza - endpointy OAuth obu dostawcow nie przyjmuja JSON-a. */
+    /** Form POST - the OAuth endpoints on both sides do not accept JSON. */
     form(url, params) {
       return send(String(url), {
         method: 'POST',

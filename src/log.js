@@ -1,6 +1,6 @@
 /**
- * Minimalny logger z poziomami. Bez zaleznosci, bez formatowania JSON -
- * logi i tak laduja w `docker logs`, gdzie liczy sie czytelnosc.
+ * Minimal leveled logger. No dependencies, no JSON formatting - these logs end
+ * up in `docker logs`, where readability is what counts.
  */
 
 const LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };

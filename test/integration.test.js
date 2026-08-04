@@ -230,7 +230,7 @@ test('calkowicie puste zrodlo wstrzymuje kasowanie zamiast czyscic druga strone'
   const result = await run();
 
   assert.equal(copies(api.ms).length, 1);
-  assert.match(result.blocked[0], /0 zdarzen/);
+  assert.match(result.blocked[0], /0 events/);
 });
 
 test('zmiana terminu na wolny kasuje kopie', async () => {
@@ -281,5 +281,5 @@ test('bezpiecznik ratuje przed masowym kasowaniem, gdy zrodlo znika', async () =
   const result = await run();
 
   assert.equal(copies(api.ms).length, 8, 'kopie przezywaja podejrzanie pusta odpowiedz zrodla');
-  assert.match(result.blocked[0], /0 zdarzen/);
+  assert.match(result.blocked[0], /0 events/);
 });

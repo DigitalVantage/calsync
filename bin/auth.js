@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Jednorazowe pozyskanie refresh tokenow.
+ * One-off retrieval of refresh tokens.
  *
  *   node bin/auth.js google
  *   node bin/auth.js ms
  *
- * Wynik wklejasz do .env i wiecej do tego nie wracasz - dalej calsync rotuje
- * tokeny sam i zapisuje je w TOKEN_STORE.
+ * Paste the result into .env and never come back here - from then on calsync
+ * rotates the tokens itself and keeps them in TOKEN_STORE.
  */
 
 import crypto from 'node:crypto';
@@ -38,7 +38,7 @@ async function postForm(url, params) {
   return data;
 }
 
-/** Odbiera jednorazowe przekierowanie OAuth na localhoscie. */
+/** Receives the one-time OAuth redirect on localhost. */
 function awaitCallback(redirectUri, expectedState) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
@@ -51,14 +51,14 @@ function awaitCallback(redirectUri, expectedState) {
       };
 
       if (params.get('error')) {
-        return finish('Autoryzacja odrzucona.', () => reject(new Error(params.get('error'))));
+        return finish('Authorization denied.', () => reject(new Error(params.get('error'))));
       }
       if (params.get('state') !== expectedState) {
-        return finish('Niepoprawny state.', () => reject(new Error('Niezgodny parametr state')));
+        return finish('Invalid state.', () => reject(new Error('State parameter mismatch')));
       }
       const code = params.get('code');
-      if (!code) return finish('Brak kodu.', () => reject(new Error('Brak parametru code')));
-      finish('Gotowe, mozesz zamknac karte.', () => resolve(code));
+      if (!code) return finish('No code.', () => reject(new Error('Missing code parameter')));
+      finish('Done, you can close this tab.', () => resolve(code));
     });
 
     server.on('error', reject);
@@ -66,7 +66,7 @@ function awaitCallback(redirectUri, expectedState) {
 
     const timer = setTimeout(() => {
       server.close();
-      reject(new Error('Minelo 5 minut bez odpowiedzi z przegladarki'));
+      reject(new Error('Five minutes passed with no answer from the browser'));
     }, CALLBACK_TIMEOUT_MS);
     timer.unref();
   });
@@ -84,10 +84,10 @@ async function google() {
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('scope', GOOGLE_SCOPE);
   url.searchParams.set('access_type', 'offline');
-  url.searchParams.set('prompt', 'consent'); // bez tego Google nie odda refresh tokenu przy kolejnej zgodzie
+  url.searchParams.set('prompt', 'consent'); // without this Google withholds the refresh token on repeat consent
   url.searchParams.set('state', state);
 
-  console.log(`\nOtworz w przegladarce:\n\n${url}\n`);
+  console.log(`\nOpen in a browser:\n\n${url}\n`);
   const code = await awaitCallback(redirectUri, state);
 
   const data = await postForm('https://oauth2.googleapis.com/token', {
@@ -98,7 +98,7 @@ async function google() {
     grant_type: 'authorization_code',
   });
   if (!data.refresh_token) {
-    throw new Error(`Brak refresh_token w odpowiedzi: ${JSON.stringify(data)}`);
+    throw new Error(`No refresh_token in the response: ${JSON.stringify(data)}`);
   }
   console.log(`\nGOOGLE_REFRESH_TOKEN=${data.refresh_token}\n`);
 }
@@ -109,12 +109,12 @@ async function ms() {
   const base = `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0`;
 
   const flow = await postForm(`${base}/devicecode`, { client_id: clientId, scope: MS_SCOPE });
-  if (!flow.device_code) throw new Error(`Nie udalo sie rozpoczac logowania: ${JSON.stringify(flow)}`);
+  if (!flow.device_code) throw new Error(`Could not start the sign-in: ${JSON.stringify(flow)}`);
   console.log(`\n${flow.message}\n`);
 
   const deadline = Date.now() + (flow.expires_in || 900) * 1000;
   for (;;) {
-    if (Date.now() > deadline) throw new Error('Kod urzadzenia wygasl');
+    if (Date.now() > deadline) throw new Error('The device code expired');
     await new Promise((r) => setTimeout(r, (flow.interval || 5) * 1000));
 
     const data = await postForm(`${base}/token`, {
@@ -136,13 +136,13 @@ const flows = { google, ms };
 const flow = flows[process.argv[2]];
 
 if (!flow) {
-  console.log('Uzycie: node bin/auth.js google | node bin/auth.js ms');
+  console.log('Usage: node bin/auth.js google | node bin/auth.js ms');
   process.exit(1);
 }
 
 try {
   await flow();
 } catch (e) {
-  console.error(`Blad: ${e.message}`);
+  console.error(`Error: ${e.message}`);
   process.exit(1);
 }
