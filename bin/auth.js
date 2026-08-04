@@ -98,7 +98,16 @@ async function google() {
     grant_type: 'authorization_code',
   });
   if (!data.refresh_token) {
-    throw new Error(`No refresh_token in the response: ${JSON.stringify(data)}`);
+    // Never echo the raw response here. When Google withholds the refresh token
+    // it still hands back an access token, and this message goes to a terminal,
+    // a scrollback buffer and quite possibly a pasted bug report.
+    const reason = data.error
+      ? `${data.error}: ${data.error_description ?? ''}`.trim()
+      : 'the response carried an access token but no refresh token';
+    throw new Error(
+      `Google returned no refresh token (${reason}). This usually means the account has already ` +
+        'consented to this client. Remove the app at https://myaccount.google.com/permissions and run the bootstrap again.',
+    );
   }
   console.log(`\nGOOGLE_REFRESH_TOKEN=${data.refresh_token}\n`);
 }

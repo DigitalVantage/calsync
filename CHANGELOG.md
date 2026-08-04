@@ -38,6 +38,10 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Security
 
+- `auth:google` no longer prints the raw token response when Google withholds
+  the refresh token. That response still carries a usable access token, and the
+  message went to a terminal, a scrollback buffer and potentially a pasted bug
+  report. It now names the likely cause and how to fix it instead.
 - The Docker image no longer ships npm, corepack or yarn. Every vulnerability
   reported against the image — one critical and six high — came from npm's own
   bundled dependency tree (`tar`, `brace-expansion`, `ip-address`, `undici`),
