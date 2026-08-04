@@ -11,6 +11,14 @@ versioning follows [SemVer](https://semver.org/).
   total, up from 68.
 - `LICENSE` (MIT) and `SECURITY.md`.
 
+### Fixed
+
+- An unwritable `HEARTBEAT_FILE` is now reported at `warn` level, once per run,
+  naming the consequence: the container healthcheck has nothing to read and will
+  report the container as unhealthy. It used to be logged at `debug`, so with
+  the default `LOG_LEVEL=info` a deployment onto a volume the container cannot
+  write failed its healthcheck with no explanation anywhere in the logs.
+
 ### Changed
 
 - Source comments, runtime messages, tests and documentation translated to

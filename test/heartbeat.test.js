@@ -54,7 +54,7 @@ test('nested directories are created on demand', (t) => {
   assert.equal(createHeartbeat(file)(), true);
 });
 
-test('an unwritable path is reported and never throws', (t) => {
+test('an unwritable path warns once and never throws', (t) => {
   const dir = tempDir(t);
   // A file where a directory is expected: mkdirSync fails with ENOTDIR.
   writeFileSync(join(dir, 'blocked'), 'not a directory');
@@ -63,5 +63,20 @@ test('an unwritable path is reported and never throws', (t) => {
   const touch = createHeartbeat(join(dir, 'blocked', 'heartbeat'), log);
 
   assert.equal(touch(), false, 'a failed heartbeat must not abort the pass');
-  assert.equal(log.debugs.length, 1);
+  assert.equal(touch(), false);
+  assert.equal(touch(), false);
+  assert.equal(log.warns.length, 1, 'a loop every 5 minutes must not repeat the same warning forever');
+});
+
+test('the warning names the consequence, not just the failed write', (t) => {
+  const dir = tempDir(t);
+  writeFileSync(join(dir, 'blocked'), 'not a directory');
+  const log = fakeLog();
+
+  createHeartbeat(join(dir, 'blocked', 'heartbeat'), log)();
+
+  // A mounted volume the container cannot write is the realistic cause, and
+  // from the outside it shows up only as a failing healthcheck.
+  assert.match(log.warns[0], /healthcheck/);
+  assert.equal(log.debugs.length, 0, 'this must not hide below the default log level');
 });

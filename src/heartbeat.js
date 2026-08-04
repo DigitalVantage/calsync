@@ -14,6 +14,7 @@ const noopLog = { error: () => {}, warn: () => {}, info: () => {}, debug: () => 
 
 export function createHeartbeat(path, log = noopLog, now = () => Date.now()) {
   if (!path) return () => false;
+  let warned = false;
 
   return function touch() {
     try {
@@ -21,7 +22,16 @@ export function createHeartbeat(path, log = noopLog, now = () => Date.now()) {
       writeFileSync(path, `${now()}\n`);
       return true;
     } catch (e) {
-      log.debug(`Cannot write ${path}: ${e.message}`);
+      // Warn rather than debug: an unwritable path leaves the healthcheck with
+      // no evidence, so the container gets restarted or rolled back while the
+      // sync itself is working fine. That is a confusing failure to debug from
+      // the healthcheck's side alone. Once, not on every pass of a 5-minute loop.
+      if (!warned) {
+        warned = true;
+        log.warn(
+          `Cannot write ${path} (${e.message}). The container healthcheck reads this file and will report the container as unhealthy.`,
+        );
+      }
       return false;
     }
   };
