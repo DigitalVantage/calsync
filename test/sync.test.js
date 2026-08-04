@@ -6,7 +6,7 @@ import { guardDeletes, isEligible, planDirection, runOnce, syncDirection } from 
 
 const cfg = {
   copyTitles: false,
-  busyTitle: 'Zajete',
+  busyTitle: 'Busy',
   skipAllDay: true,
   dryRun: false,
   directions: 'both',
@@ -72,7 +72,7 @@ test('a new event creates a copy with the placeholder title', () => {
   assert.equal(plan.creates.length, 1);
   assert.equal(plan.updates.length, 0);
   assert.equal(plan.deletes.length, 0);
-  assert.equal(plan.creates[0].event.title, 'Zajete');
+  assert.equal(plan.creates[0].event.title, 'Busy');
   assert.equal(plan.creates[0].event.start, src.start);
   assert.match(plan.creates[0].marker, /^\[dvsync1:g[0-9a-f]{16}:[0-9a-f]{10}\]$/);
 });

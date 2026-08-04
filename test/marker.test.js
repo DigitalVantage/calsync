@@ -5,7 +5,7 @@ import { contentHash, makeMarker, readMarker, sourceKey } from '../src/marker.js
 
 test('the marker round-trips', () => {
   const key = sourceKey('google', 'abc@google.com', '2026-08-03T09:00:00.000Z');
-  const hash = contentHash('Zajete', '2026-08-03T09:00:00.000Z', '2026-08-03T10:00:00.000Z');
+  const hash = contentHash('Busy', '2026-08-03T09:00:00.000Z', '2026-08-03T10:00:00.000Z');
   assert.deepEqual(readMarker(makeMarker(key, hash)), { key, hash });
 });
 
@@ -42,7 +42,7 @@ test('the key is deterministic and carries the side prefix', () => {
 });
 
 test('the content hash reacts to the title and the end time', () => {
-  const base = ['Zajete', '2026-08-03T09:00:00.000Z', '2026-08-03T10:00:00.000Z'];
+  const base = ['Busy', '2026-08-03T09:00:00.000Z', '2026-08-03T10:00:00.000Z'];
   assert.notEqual(contentHash(...base), contentHash('Another title', base[1], base[2]));
   assert.notEqual(contentHash(...base), contentHash(base[0], base[1], '2026-08-03T11:00:00.000Z'));
   assert.equal(contentHash(...base), contentHash(...base));

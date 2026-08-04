@@ -96,12 +96,12 @@ test('Google: calendar annotations and cancelled events are not events', async (
   const http = fakeHttp([
     {
       items: [
-        { id: 'a', eventType: 'workingLocation', summary: 'Biuro', ...base },
-        { id: 'b', eventType: 'birthday', summary: 'Urodziny', start: { date: '2026-08-03' }, end: { date: '2026-08-04' } },
+        { id: 'a', eventType: 'workingLocation', summary: 'Office', ...base },
+        { id: 'b', eventType: 'birthday', summary: 'Birthday', start: { date: '2026-08-03' }, end: { date: '2026-08-04' } },
         { id: 'c', status: 'cancelled', summary: 'Cancelled', ...base },
-        { id: 'd', eventType: 'outOfOffice', summary: 'Poza biurem', ...base },
-        { id: 'e', eventType: 'focusTime', summary: 'Skupienie', ...base },
-        { id: 'f', summary: 'Zwykle', ...base },
+        { id: 'd', eventType: 'outOfOffice', summary: 'Out of office', ...base },
+        { id: 'e', eventType: 'focusTime', summary: 'Focus time', ...base },
+        { id: 'f', summary: 'Ordinary meeting', ...base },
       ],
     },
   ]);
@@ -138,12 +138,12 @@ test('Google: created copies are private, reminder-free and carry the marker', a
   const http = fakeHttp([{}]);
   const marker = makeMarker('m0123456789abcdef', 'aabbccddee');
   await createGoogleCalendar({ http, getToken }).create(
-    { title: 'Zajete', start: '2026-08-03T09:00:00.000Z', end: '2026-08-03T10:00:00.000Z', allDay: false },
+    { title: 'Busy', start: '2026-08-03T09:00:00.000Z', end: '2026-08-03T10:00:00.000Z', allDay: false },
     marker,
   );
 
   const { body } = http.calls[0].opts;
-  assert.equal(body.summary, 'Zajete');
+  assert.equal(body.summary, 'Busy');
   assert.ok(body.description.includes(marker));
   assert.deepEqual(body.start, { dateTime: '2026-08-03T09:00:00.000Z', timeZone: 'UTC' });
   assert.equal(body.transparency, 'opaque', 'the copy must block the slot');
@@ -154,7 +154,7 @@ test('Google: created copies are private, reminder-free and carry the marker', a
 test('Google: an all-day event uses date fields, not dateTime', async () => {
   const http = fakeHttp([{}]);
   await createGoogleCalendar({ http, getToken }).create(
-    { title: 'Zajete', start: '2026-08-10', end: '2026-08-15', allDay: true },
+    { title: 'Busy', start: '2026-08-10', end: '2026-08-15', allDay: true },
     makeMarker('m0123456789abcdef', 'aabbccddee'),
   );
   assert.deepEqual(http.calls[0].opts.body.start, { date: '2026-08-10' });
@@ -284,12 +284,12 @@ test('Graph: a created copy is busy with no reminders', async () => {
   const http = fakeHttp([{}]);
   const marker = makeMarker('g0123456789abcdef', 'aabbccddee');
   await createGraphCalendar({ http, getToken }).create(
-    { title: 'Zajete', start: '2026-08-03T09:00:00.000Z', end: '2026-08-03T10:00:00.000Z', allDay: false },
+    { title: 'Busy', start: '2026-08-03T09:00:00.000Z', end: '2026-08-03T10:00:00.000Z', allDay: false },
     marker,
   );
 
   const { body } = http.calls[0].opts;
-  assert.equal(body.subject, 'Zajete');
+  assert.equal(body.subject, 'Busy');
   assert.ok(body.body.content.includes(marker));
   assert.deepEqual(body.start, { dateTime: '2026-08-03T09:00:00.000', timeZone: 'UTC' });
   assert.equal(body.showAs, 'busy');
@@ -315,7 +315,7 @@ test('Graph: patching puts the busy status back', async () => {
 test('Graph: an all-day copy is isAllDay at UTC midnight', async () => {
   const http = fakeHttp([{}]);
   await createGraphCalendar({ http, getToken }).create(
-    { title: 'Zajete', start: '2026-08-10', end: '2026-08-15', allDay: true },
+    { title: 'Busy', start: '2026-08-10', end: '2026-08-15', allDay: true },
     makeMarker('g0123456789abcdef', 'aabbccddee'),
   );
 
