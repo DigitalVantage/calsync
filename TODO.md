@@ -1,46 +1,59 @@
 # TODO
 
-Jedyne źródło prawdy dla zadań w tym projekcie.
+The single source of truth for tasks in this project.
 
-## Uruchomienie (do zrobienia ręcznie)
+## Setup (manual steps)
 
-- [x] Google Cloud Console: projekt + włączone Calendar API
-- [ ] OAuth consent screen → **User Type: Internal** (External + Testing = refresh
-      token wygasa po 7 dniach) — nie zweryfikowane, sprawdzić w konsoli
-- [x] Credentials → OAuth client ID typu *Desktop app*
-- [x] `npm run auth:google` → `GOOGLE_REFRESH_TOKEN` do `.env`
+- [x] Google Cloud Console: project + Calendar API enabled
+- [ ] OAuth consent screen → **User Type: Internal** (External + Testing =
+      refresh token expires after 7 days) — not verified yet, check the console
+- [x] Credentials → OAuth client ID of type *Desktop app*
+- [x] `npm run auth:google` → `GOOGLE_REFRESH_TOKEN` into `.env`
 - [x] Entra ID: App registration, public client flows = Yes
 - [x] API permissions → Delegated `Calendars.ReadWrite` + `offline_access`
-      (może wymagać zgody administratora tenanta)
-- [x] `npm run auth:ms` → `MS_REFRESH_TOKEN` do `.env`
-- [x] `WINDOW_FUTURE_DAYS=14 npm run dry` — sprawdzić plan na wąskim oknie
-- [x] `WINDOW_FUTURE_DAYS=14 npm start` — pierwszy realny przebieg
-- [x] `npm start` na pełnym oknie
-- [x] Google Calendar: posprzątane duplikaty z 29.07 (7 par identycznych + 3 pary
-      z przeredagowanym tytułem, w każdej został wariant doprecyzowany)
-- [ ] Coolify: deploy z `--env-file` i wolumenem na `/app/data`
-- [ ] Po tygodniu: sprawdzić w logach, czy nie ma `invalid_grant` ani
-      `KASOWANIE WSTRZYMANE`
+      (may require tenant administrator consent)
+- [x] `npm run auth:ms` → `MS_REFRESH_TOKEN` into `.env`
+- [x] `WINDOW_FUTURE_DAYS=14 npm run dry` — review the plan on a narrow window
+- [x] `WINDOW_FUTURE_DAYS=14 npm start` — first real pass
+- [x] `npm start` on the full window
+- [x] Source calendar cleanup: duplicate events removed before the first pass
+- [ ] Coolify: deploy with `--env-file` and a volume on `/app/data`
+- [ ] After a week: check the logs for `invalid_grant` and `DELETIONS HELD BACK`
 
-## Do rozważenia później
+## Before making the repository public
 
-- [ ] Ustalić, czy `SKIP_ALL_DAY=false` ma sens przy urlopach — na razie urlop po
-      jednej stronie zablokowałby całe dni po drugiej
-- [ ] Metryki/endpoint `/health` z podsumowaniem ostatniego przebiegu, jeśli
-      healthcheck oparty o heartbeat okaże się za mało czytelny
-- [ ] Powiadomienie (mail/webhook), gdy bezpiecznik wstrzyma kasowanie —
-      teraz widać to tylko w logach i w kodzie wyjścia `2`
-- [ ] Wsparcie dla więcej niż dwóch kalendarzy — rdzeń operuje na adapterach,
-      więc technicznie nic nie blokuje
+- [x] README in English
+- [x] Source comments and runtime messages in English
+- [x] Tests in English
+- [x] CHANGELOG and `.env.example` in English
+- [ ] `LICENSE` — without it nobody may legally use the code
+- [ ] `package.json`: English description, drop `"private": true`
+- [ ] Attribution — nothing in the repository says who wrote it
+- [ ] Decide on `BUSY_TITLE` default (`Zajete` → `Busy`); changing it retitles
+      every existing copy on the next pass
+- [ ] Decide whether `TODO.md` belongs in a public repository at all
 
-## Zrobione
+## Considered later
 
-- [x] Rdzeń synchronizacji oparty o znacznik w opisie, bez bazy i pliku stanu
-- [x] Adaptery Google Calendar API v3 i Microsoft Graph
-- [x] Ponawianie zapytań przy limitach API (429/5xx, `Retry-After`, 403 Google)
-- [x] Cache access tokenów i trwała rotacja refresh tokenów
-- [x] Bezpiecznik przed masowym kasowaniem kopii
-- [x] Obsługa zdarzeń całodniowych po obu stronach
-- [x] Tryb ciągły z obsługą sygnałów, heartbeat, healthcheck kontenera
-- [x] Obraz Dockera pod Coolify (non-root, wolumen na tokeny)
-- [x] Testy: rdzeń, adaptery, HTTP, tokeny, konfiguracja, integracja
+- [ ] Work out whether `SKIP_ALL_DAY=false` makes sense for vacations — right now
+      a vacation on one side would block whole days on the other
+- [ ] Metrics or a `/health` endpoint summarizing the last pass, if the
+      heartbeat-based healthcheck turns out to be too opaque
+- [ ] A notification (mail/webhook) when the guard holds back deletions — today
+      that is visible only in the logs and in exit code `2`
+- [ ] Support for more than two calendars — the core operates on adapters, so
+      nothing technically blocks it
+- [ ] Type checking via `tsconfig.json` with `allowJs` + `checkJs` and JSDoc
+      annotations — the adapter contract is documentation only today
+
+## Done
+
+- [x] Sync core built on a marker in the description, no database, no state file
+- [x] Google Calendar API v3 and Microsoft Graph adapters
+- [x] Request retries on API throttling (429/5xx, `Retry-After`, Google 403)
+- [x] Access token caching and durable refresh token rotation
+- [x] Guard against mass deletion of copies
+- [x] All-day event handling on both sides
+- [x] Continuous mode with signal handling, heartbeat, container healthcheck
+- [x] Docker image for Coolify (non-root, volume for tokens)
+- [x] Tests: core, adapters, HTTP, tokens, configuration, integration

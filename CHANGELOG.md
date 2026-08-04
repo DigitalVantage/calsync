@@ -1,35 +1,42 @@
 # Changelog
 
-Format wg [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/),
-wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versioning follows [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Changed
+
+- Source comments, runtime messages, tests and documentation translated to
+  English ahead of publishing the repository.
 
 ## [1.0.0] — 2026-08-04
 
-Pierwsza działająca wersja.
+First working version.
 
 ### Added
 
-- Dwukierunkowa synchronizacja oparta o znacznik `[dvsync1:<klucz>:<hash>]`
-  w opisie kopii — bez bazy i bez pliku stanu.
-- Rozpoznawanie serii cyklicznych: klucz źródła zawiera datę początku, bo cała
-  seria dzieli jeden `iCalUID`.
-- Pomijanie zdarzeń, które nie blokują terminu: odrzuconych zaproszeń, terminów
-  oznaczonych jako wolne oraz adnotacji Google (`workingLocation`, `birthday`).
-- Deduplikacja spotkań, na które zaproszone są oba adresy — wspólny `iCalUID`
-  i ten sam start oznaczają, że kopia jest zbędna.
-- Bezpiecznik `MAX_DELETES_PER_RUN`: wstrzymuje kasowanie przy podejrzanie dużej
-  liczbie osieroconych kopii albo pustej odpowiedzi kalendarza źródłowego.
-- Ponawianie zapytań przy 429/5xx z uwzględnieniem `Retry-After`, w tym limitów
-  Google zgłaszanych jako 403 `rateLimitExceeded`.
-- Cache access tokenów i trwała rotacja refresh tokenów (`TOKEN_STORE`) — bez
-  tego autoryzacja Microsoftu wygasa po okresie bezczynności.
-- Adaptery Google Calendar API v3 i Microsoft Graph z obsługą stronicowania.
-- Obsługa zdarzeń całodniowych po obu stronach (`SKIP_ALL_DAY=false`).
-- Tryb `--dry-run`, tryb ciągły z obsługą `SIGTERM`/`SIGINT`, heartbeat ostatniego
-  przebiegu i healthcheck kontenera.
-- Kod wyjścia `2`, gdy przebieg się udał, ale bezpiecznik wstrzymał kasowanie.
-- Bootstrap OAuth: `auth:google` (pętla loopback z parametrem `state`)
-  i `auth:ms` (device code flow).
-- Obraz Dockera pod Coolify: użytkownik non-root, wolumen `/app/data`, healthcheck.
-- 68 testów na wbudowanym `node:test`, w tym test integracyjny przepuszczający
-  pełny przepływ przez atrapę obu API.
+- Two-way sync built on the `[dvsync1:<key>:<hash>]` marker in the copy's
+  description — no database, no state file.
+- Recurring series handling: the source key carries the start date, because a
+  whole series shares one `iCalUID`.
+- Skipping events that do not block a slot: declined invitations, slots marked
+  free, and Google annotations (`workingLocation`, `birthday`).
+- Deduplication of meetings both addresses are invited to — a shared `iCalUID`
+  and the same start mean the copy is redundant.
+- The `MAX_DELETES_PER_RUN` guard: holds back deletions on a suspiciously large
+  number of orphaned copies or an empty response from the source calendar.
+- Retries on 429/5xx honoring `Retry-After`, including Google throttling
+  reported as a 403 `rateLimitExceeded`.
+- Access token caching and durable refresh token rotation (`TOKEN_STORE`) —
+  without it Microsoft authorization expires after an idle period.
+- Google Calendar API v3 and Microsoft Graph adapters with pagination support.
+- All-day event support on both sides (`SKIP_ALL_DAY=false`).
+- `--dry-run` mode, continuous mode handling `SIGTERM`/`SIGINT`, a heartbeat for
+  the last pass, and a container healthcheck.
+- Exit code `2` when a pass succeeded but the guard held back deletions.
+- OAuth bootstrap: `auth:google` (loopback flow with a `state` parameter) and
+  `auth:ms` (device code flow).
+- Docker image for Coolify: non-root user, `/app/data` volume, healthcheck.
+- 68 tests on the built-in `node:test`, including an integration test that runs
+  the whole flow through a fake of both APIs.
