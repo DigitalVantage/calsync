@@ -3,7 +3,9 @@
 Format wg [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/),
 wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
 
-## [Unreleased]
+## [1.0.0] — 2026-08-04
+
+Pierwsza działająca wersja.
 
 ### Added
 
@@ -28,3 +30,6 @@ wersjonowanie wg [SemVer](https://semver.org/lang/pl/).
 - Kod wyjścia `2`, gdy przebieg się udał, ale bezpiecznik wstrzymał kasowanie.
 - Bootstrap OAuth: `auth:google` (pętla loopback z parametrem `state`)
   i `auth:ms` (device code flow).
+- Obraz Dockera pod Coolify: użytkownik non-root, wolumen `/app/data`, healthcheck.
+- 68 testów na wbudowanym `node:test`, w tym test integracyjny przepuszczający
+  pełny przepływ przez atrapę obu API.
