@@ -81,6 +81,42 @@ test('a network error is retried', async () => {
   assert.equal(calls.length, 2);
 });
 
+test('a hung request is abandoned on its deadline and retried', async () => {
+  const signals = [];
+  const http = createHttpClient({
+    retries: 1,
+    timeoutMs: 5,
+    sleep: async () => {},
+    // Never answers - the request only ends when its deadline aborts it.
+    fetchImpl: (_url, init) =>
+      new Promise((_resolve, reject) => {
+        signals.push(init.signal);
+        init.signal.addEventListener('abort', () => reject(init.signal.reason));
+      }),
+  });
+
+  await assert.rejects(() => http.json('https://api.example.com/v1/events'), /network error/);
+  assert.equal(signals.length, 2, 'the first attempt plus one retry');
+  assert.notEqual(signals[0], signals[1], 'each attempt gets a deadline of its own');
+});
+
+test('a body that stalls midway is retried like any other network failure', async () => {
+  let attempts = 0;
+  const http = createHttpClient({
+    retries: 1,
+    sleep: async () => {},
+    fetchImpl: async () => {
+      attempts++;
+      return attempts === 1
+        ? { ok: true, status: 200, headers: { get: () => null }, text: async () => { throw new Error('aborted'); } }
+        : response(200, '{"ok":true}');
+    },
+  });
+
+  assert.deepEqual(await http.json('https://api.example.com/v1/events'), { ok: true });
+  assert.equal(attempts, 2);
+});
+
 test('an HTTP error carries the parsed body for analysis', async () => {
   const { http } = clientOver([response(400, '{"error":"invalid_grant"}')]);
   await assert.rejects(() => http.form('https://oauth.example.com/token', { a: 1 }), (e) => {

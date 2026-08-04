@@ -10,6 +10,12 @@
 const RETRIABLE = new Set([429, 500, 502, 503, 504]);
 const MAX_BACKOFF_MS = 30_000;
 
+// Without a deadline a stalled connection parks the whole pass indefinitely:
+// in continuous mode the loop never reaches its next iteration, the heartbeat
+// goes stale and the container gets restarted with nothing in the log to say
+// why. 30s is far beyond what either API needs for a full page of events.
+const DEFAULT_TIMEOUT_MS = 30_000;
+
 export class HttpError extends Error {
   constructor(status, method, url, body) {
     super(`${method} ${shortUrl(url)} -> ${status}: ${preview(body)}`);
@@ -57,6 +63,7 @@ const noopLog = { error: () => {}, warn: () => {}, info: () => {}, debug: () => 
 export function createHttpClient({
   fetchImpl = globalThis.fetch,
   retries = 4,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
   random = Math.random,
   log = noopLog,
@@ -69,8 +76,18 @@ export function createHttpClient({
 
     for (let attempt = 0; ; attempt++) {
       let res;
+      let text;
       try {
-        res = await fetchImpl(url, init);
+        // A fresh deadline per attempt - a signal created once would already be
+        // spent by the time the second attempt starts. Reading the body sits
+        // inside the same guard, because a connection can just as well stall
+        // halfway through the response as before the headers arrive.
+        res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+
+        if (tolerate.includes(res.status)) return null;
+        if (res.status === 204) return null;
+
+        text = await res.text();
       } catch (cause) {
         if (attempt >= retries) {
           throw new Error(`${method} ${shortUrl(url)} - network error: ${cause.message}`, { cause });
@@ -81,10 +98,6 @@ export function createHttpClient({
         continue;
       }
 
-      if (tolerate.includes(res.status)) return null;
-      if (res.status === 204) return null;
-
-      const text = await res.text();
       if (res.ok) return parseJson(text);
 
       // Google signals throttling as a 403 with a specific reason in the body.

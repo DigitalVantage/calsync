@@ -13,6 +13,12 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- Every HTTP request now carries a 30-second deadline, renewed per attempt and
+  covering the response body as well as the headers. A stalled connection used
+  to park the whole pass on undici's defaults: in continuous mode the loop never
+  reached its next iteration, the heartbeat went stale and the container was
+  restarted with nothing in the log to explain it. A timeout is now retried like
+  any other network failure.
 - A patched copy now has its busy status restated (`transparency: opaque` on
   Google, `showAs: busy` on Graph). Both were only ever set at creation, so a
   copy someone flipped to "free" by hand looked untouched while it had quietly
