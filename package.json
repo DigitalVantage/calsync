@@ -1,7 +1,21 @@
 {
   "name": "calsync",
   "version": "1.0.0",
-  "description": "Dwukierunkowa synchronizacja Google Calendar <-> Microsoft 365, bez bazy i bez zaleznosci",
+  "description": "Two-way Google Calendar <-> Microsoft 365 sync, no database and no dependencies",
+  "keywords": [
+    "calendar",
+    "google-calendar",
+    "microsoft-graph",
+    "office365",
+    "sync",
+    "double-booking"
+  ],
+  "license": "MIT",
+  "author": "Konrad Barejko",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kbarejko/calsync.git"
+  },
   "type": "module",
   "private": true,
   "engines": {
