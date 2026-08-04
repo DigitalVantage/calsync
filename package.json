@@ -15,7 +15,7 @@
   "author": "Digital Vantage",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kbarejko/calsync.git"
+    "url": "git+https://github.com/DigitalVantage/calsync.git"
   },
   "type": "module",
   "private": true,
