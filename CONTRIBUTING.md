@@ -43,9 +43,10 @@ refresh tokens.
 
 ## Reporting bugs
 
-Open an issue with:
+Open an issue — the **Bug report** form asks for everything needed:
 
-- **Steps to reproduce** (numbered, copy-pasteable).
+- **Steps to reproduce** (numbered, copy-pasteable). A `DRY_RUN=true` run showing
+  the wrong plan is the most useful thing you can attach.
 - **Expected** vs. **actual** behavior.
 - **Relevant log output** at `LOG_LEVEL=debug`, with event titles redacted if
   they are sensitive.
@@ -57,8 +58,8 @@ For anything security-related see [SECURITY.md](SECURITY.md) instead.
 ## Proposing changes
 
 Before writing code on anything bigger than a typo or a one-line fix, please
-**open an issue first** to discuss the approach. This project deliberately says
-no to a lot of features — see "What it doesn't do" in the README — and it is
+**open an issue first** using the **Proposal** form. This project deliberately
+says no to a lot of features — see "What it doesn't do" in the README — and it is
 better to find that out before you spend a weekend on a PR.
 
 For small, obvious fixes (typos, broken links, a missing guard) — just open
@@ -117,7 +118,7 @@ Optional body explaining WHY, wrapped at 72 chars.
 
 ## Pull request checklist
 
-- [ ] `npm test` passes
+- [ ] `npm test` passes (CI repeats this on Node 20, 22 and 24)
 - [ ] No new entries in `dependencies` or `devDependencies`
 - [ ] Tests added or updated where it makes sense — behavior changes ship with
       their tests in the same commit
@@ -127,7 +128,20 @@ Optional body explaining WHY, wrapped at 72 chars.
 
 PR description should include **what** the change does, **why** it is needed
 (link the issue), and **how to test** it — ideally as a `npm run dry` output
-before and after.
+before and after. The pull request template asks for exactly this.
+
+## What happens after you open a PR
+
+- **CI runs on every push**: the test suite on Node 20, 22 and 24, a check that
+  `dependencies` and `devDependencies` are still empty, and a Docker image build
+  with a smoke test. All of it has to be green before a merge.
+- **A maintainer review is requested automatically** (see `.github/CODEOWNERS`).
+- **`main` requires linear history**, so PRs are rebased rather than merged with
+  a merge commit. Every commit in your branch lands in `main` as you wrote it —
+  which is the reason the commit conventions above are worth the trouble. Clean
+  the branch up with `git rebase -i` before asking for a review.
+- **Nobody force-pushes `main`** and the branch cannot be deleted. If you need
+  history rewritten, say so in the PR and explain why.
 
 ## Tests
 
