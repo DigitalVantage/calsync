@@ -104,6 +104,19 @@ token on every refresh; calsync stores it and keeps using it. Without the
 volume, authorization stops working once the original token's idle period
 elapses, and you get to repeat the bootstrap.
 
+> **The volume has to be writable by UID 1000.** The container runs as the
+> non-root `node` user, and a mount placed over `/app/data` brings its own
+> ownership with it — the `chown` in the Dockerfile does not apply to it. A
+> host directory created by root produces `EACCES`, which costs you both the
+> token rotation and the heartbeat; the healthcheck then reports the container
+> unhealthy while the sync itself works fine. Use a named Docker volume, which
+> inherits ownership from the image, or `chown -R 1000:1000` the host directory.
+>
+> To keep the healthcheck independent of that volume entirely, point
+> `HEARTBEAT_FILE` at a path outside it, e.g. `/tmp/calsync-heartbeat`. The
+> heartbeat is evidence about the running container and has no reason to
+> survive a restart.
+
 > `docker run --env-file` **does not support trailing comments** — it takes the
 > rest of the line as the value. That is why comments in `.env.example` sit on
 > their own lines. calsync rejects such a value with a readable error instead of
