@@ -1,4 +1,4 @@
-<!-- Generated from dv-docs/standards/universal/engineering.md @ ae35f54. Edit it there; changes made here are overwritten. -->
+<!-- Generated from dv-docs/standards/universal/engineering.md @ d8888ab. Edit it there; changes made here are overwritten. -->
 
 # Engineering standards
 
@@ -44,6 +44,12 @@ to these; where they are stricter, they win.
 - **No one-off scripts in the repository.** Scripts for a single migration, import, comparison, data
   fix or diagnosis stay outside it, together with their data, and are not added to `package.json`.
   Permanent tooling is added only when the maintainer agrees to it.
+- **Lint suppressions are a frozen backlog, not an escape hatch.** Where a repository has
+  `eslint-suppressions.json`, it lists violations that existed when a rule arrived. Never add to it
+  to get new code past lint; fix the code. It grows only when a new rule is introduced
+  (`--suppress-rule <rule>`). After fixing a frozen violation, run the repository's lint script with
+  `--prune-suppressions` (e.g. `pnpm lint --prune-suppressions`) and commit the smaller file: lint
+  fails while a suppression no longer matches anything.
 - **Never commit** `.env` files, keys, credentials or database dumps.
 - **No commented-out code** and no unused imports or variables.
 - **Tasks live in one task list,** the one the repository's README or `CLAUDE.md` names (usually
